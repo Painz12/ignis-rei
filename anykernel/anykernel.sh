@@ -84,37 +84,75 @@ if [ "$IS_AOSP" -eq 0 ] && [ "$IS_MIUI" -eq 0 ] && [ "$IS_OPLUS" -eq 0 ] && [ "$
         DISP_ID=$(getprop ro.build.display.id 2>/dev/null);
 
         OS_NAME=$(getprop ro.mi.os.version.name 2>/dev/null);
+        [ -z "$OS_NAME" ] && OS_NAME=$(getprop ro.mi.os.version.incremental 2>/dev/null);
+        [ -z "$OS_NAME" ] && OS_NAME=$(getprop ro.mi.os.version.code 2>/dev/null);
         MIUI_NAME=$(getprop ro.miui.ui.version.name 2>/dev/null);
+        [ -z "$MIUI_NAME" ] && MIUI_NAME=$(getprop ro.miui.ui.version.code 2>/dev/null);
+        MIUI_REG=$(getprop ro.miui.build.region 2>/dev/null);
         BUILD_INC=$(getprop ro.build.version.incremental 2>/dev/null);
 
         if [ -n "$OPLUS_PROP" ] || echo "$BRAND $DISP_ID" | grep -i -q -E "oneplus|oppo|realme|coloros|oxygenos|realmeui"; then
             IS_OPLUS=1;
             ROM_TYPE="OPlus Port (ColorOS / OxygenOS / RealmeUI)";
             ROM_DETAIL="${OPLUS_PROP:-$BRAND}";
-        elif [ -n "$OS_NAME" ] || echo "$BUILD_INC" | grep -q -E "^([0-9]+)?OS[0-9]"; then
+        elif [ -n "$OS_NAME" ] || echo "$BUILD_INC $DISP_ID" | grep -i -q -E "(^|[._-])([0-9]+)?OS[0-9]|hyperos"; then
             IS_MIUI=1;
             ROM_TYPE="Xiaomi HyperOS";
             ROM_DETAIL="${OS_NAME:-$BUILD_INC}";
-        elif [ -n "$MIUI_NAME" ] || echo "$BUILD_INC" | grep -q -E "^V[0-9]"; then
+        elif [ -n "$MIUI_NAME" ] || [ -n "$MIUI_REG" ] || echo "$BUILD_INC $DISP_ID" | grep -i -q -E "^V[0-9]|miui"; then
             IS_MIUI=1;
-            ROM_TYPE="Xiaomi MIUI";
-            ROM_DETAIL="${MIUI_NAME:-$BUILD_INC}";
+            ROM_TYPE="Xiaomi MIUI / HyperOS";
+            ROM_DETAIL="${MIUI_NAME:-${MIUI_REG:-$BUILD_INC}}";
         fi;
     fi;
 fi;
 
-# 3. Recovery filesystem inspection
+# 3. Filesystem inspection (Recovery & Booted fallback for HyperOS/MIUI/OPlus ports)
 if [ "$IS_AOSP" -eq 0 ] && [ "$IS_MIUI" -eq 0 ] && [ "$IS_OPLUS" -eq 0 ]; then
     SLOT=$(getprop ro.boot.slot_suffix 2>/dev/null);
     [ -z "$SLOT" ] && SLOT=$(grep -o "androidboot\.slot_suffix=[^ ]*" /proc/cmdline 2>/dev/null | cut -d= -f2);
 
     SYSTEM_MOUNTED=0;
+    PRODUCT_MOUNTED=0;
+    SYSEXT_MOUNTED=0;
+    MIEXT_MOUNTED=0;
+
     if [ ! -f /system/build.prop ] && [ ! -f /system/system/build.prop ] && [ ! -f /system_root/system/build.prop ]; then
         mkdir -p /s_chk 2>/dev/null;
         for dev in "/dev/block/mapper/system$SLOT" "/dev/block/mapper/system" \
                    "/dev/block/bootdevice/by-name/system$SLOT" "/dev/block/bootdevice/by-name/system"; do
             if [ -b "$dev" ]; then
                 mount -o ro "$dev" /s_chk 2>/dev/null && { SYSTEM_MOUNTED=1; break; };
+            fi;
+        done;
+    fi;
+
+    if [ ! -f /product/etc/build.prop ] && [ ! -f /system/product/etc/build.prop ]; then
+        mkdir -p /p_chk 2>/dev/null;
+        for dev in "/dev/block/mapper/product$SLOT" "/dev/block/mapper/product" \
+                   "/dev/block/bootdevice/by-name/product$SLOT" "/dev/block/bootdevice/by-name/product"; do
+            if [ -b "$dev" ]; then
+                mount -o ro "$dev" /p_chk 2>/dev/null && { PRODUCT_MOUNTED=1; break; };
+            fi;
+        done;
+    fi;
+
+    if [ ! -f /system_ext/etc/build.prop ] && [ ! -f /system/system_ext/etc/build.prop ]; then
+        mkdir -p /se_chk 2>/dev/null;
+        for dev in "/dev/block/mapper/system_ext$SLOT" "/dev/block/mapper/system_ext" \
+                   "/dev/block/bootdevice/by-name/system_ext$SLOT" "/dev/block/bootdevice/by-name/system_ext"; do
+            if [ -b "$dev" ]; then
+                mount -o ro "$dev" /se_chk 2>/dev/null && { SYSEXT_MOUNTED=1; break; };
+            fi;
+        done;
+    fi;
+
+    if [ ! -f /mi_ext/etc/build.prop ]; then
+        mkdir -p /mi_chk 2>/dev/null;
+        for dev in "/dev/block/mapper/mi_ext$SLOT" "/dev/block/mapper/mi_ext" \
+                   "/dev/block/bootdevice/by-name/mi_ext$SLOT" "/dev/block/bootdevice/by-name/mi_ext"; do
+            if [ -b "$dev" ]; then
+                mount -o ro "$dev" /mi_chk 2>/dev/null && { MIEXT_MOUNTED=1; break; };
             fi;
         done;
     fi;
@@ -139,7 +177,10 @@ if [ "$IS_AOSP" -eq 0 ] && [ "$IS_MIUI" -eq 0 ] && [ "$IS_OPLUS" -eq 0 ]; then
     done;
 
     PROP_LIST="/system_root/system/build.prop /system/system/build.prop /system/build.prop /system/etc/build.prop \
-               /s_chk/system/build.prop /s_chk/build.prop /s_chk/etc/build.prop /vendor/build.prop";
+               /s_chk/system/build.prop /s_chk/build.prop /s_chk/etc/build.prop \
+               /product/etc/build.prop /system/product/etc/build.prop /p_chk/etc/build.prop \
+               /system_ext/etc/build.prop /system/system_ext/etc/build.prop /se_chk/etc/build.prop \
+               /mi_ext/etc/build.prop /mi_chk/etc/build.prop /vendor/build.prop /vendor/etc/build.prop";
 
     if [ "$IS_OPLUS" -eq 0 ]; then
         for prop in $PROP_LIST; do
@@ -163,23 +204,48 @@ if [ "$IS_AOSP" -eq 0 ] && [ "$IS_MIUI" -eq 0 ] && [ "$IS_OPLUS" -eq 0 ]; then
     if [ "$IS_OPLUS" -eq 0 ] && [ "$IS_MIUI" -eq 0 ]; then
         for prop in $PROP_LIST; do
             if [ -f "$prop" ]; then
-                HOS_VAL=$(grep -E "^ro\.mi\.os\.version\.name=" "$prop" 2>/dev/null | head -n 1 | cut -d= -f2);
-                MIUI_VAL=$(grep -E "^ro\.miui\.ui\.version\.name=" "$prop" 2>/dev/null | head -n 1 | cut -d= -f2);
-                if [ -n "$HOS_VAL" ]; then
+                HOS_VAL=$(grep -E "^ro\.mi\.os\.version\.(name|incremental|code)=" "$prop" 2>/dev/null | head -n 1 | cut -d= -f2);
+                MIUI_VAL=$(grep -E "^ro\.miui\.(ui\.version\.(name|code)|build\.region)=" "$prop" 2>/dev/null | head -n 1 | cut -d= -f2);
+                INC_VAL=$(grep -E "^ro\.(system\.|product\.|mi_ext\.)?build\.version\.incremental=" "$prop" 2>/dev/null | head -n 1 | cut -d= -f2);
+                if [ -n "$HOS_VAL" ] || echo "$INC_VAL" | grep -q -E "^([0-9]+)?OS[0-9]"; then
                     IS_MIUI=1;
                     ROM_TYPE="Xiaomi HyperOS";
-                    ROM_DETAIL="$HOS_VAL";
+                    ROM_DETAIL="${HOS_VAL:-$INC_VAL}";
                     break;
-                elif [ -n "$MIUI_VAL" ]; then
+                elif [ -n "$MIUI_VAL" ] || echo "$INC_VAL" | grep -q -E "^V[0-9]"; then
                     IS_MIUI=1;
-                    ROM_TYPE="Xiaomi MIUI";
-                    ROM_DETAIL="$MIUI_VAL";
+                    ROM_TYPE="Xiaomi MIUI / HyperOS";
+                    ROM_DETAIL="${MIUI_VAL:-$INC_VAL}";
                     break;
                 fi;
             fi;
         done;
     fi;
 
+    if [ "$IS_OPLUS" -eq 0 ] && [ "$IS_MIUI" -eq 0 ]; then
+        MIUI_INDICATORS="/mi_ext/etc/build.prop /mi_chk/etc/build.prop \
+                         /system/framework/miui-framework.jar /system/system/framework/miui-framework.jar \
+                         /system_root/system/framework/miui-framework.jar /s_chk/system/framework/miui-framework.jar \
+                         /system_ext/framework/miui-framework.jar /se_chk/framework/miui-framework.jar \
+                         /system/framework/miui-services.jar /system_ext/framework/miui-services.jar \
+                         /se_chk/framework/miui-services.jar /s_chk/system/framework/miui-services.jar \
+                         /system/priv-app/MiuiSystemUI /system_ext/priv-app/MiuiSystemUI \
+                         /se_chk/priv-app/MiuiSystemUI /product/priv-app/MiuiSystemUI /p_chk/priv-app/MiuiSystemUI \
+                         /s_chk/system/priv-app/MiuiSystemUI /product/priv-app/MiuiHome /p_chk/priv-app/MiuiHome \
+                         /system/etc/permissions/miui-framework.xml /s_chk/system/etc/permissions/miui-framework.xml";
+        for f in $MIUI_INDICATORS; do
+            if [ -e "$f" ]; then
+                IS_MIUI=1;
+                ROM_TYPE="Xiaomi HyperOS / MIUI Port";
+                ROM_DETAIL="$(basename "$f")";
+                break;
+            fi;
+        done;
+    fi;
+
+    [ "$MIEXT_MOUNTED" -eq 1 ] && { umount /mi_chk 2>/dev/null; rm -rf /mi_chk 2>/dev/null; };
+    [ "$SYSEXT_MOUNTED" -eq 1 ] && { umount /se_chk 2>/dev/null; rm -rf /se_chk 2>/dev/null; };
+    [ "$PRODUCT_MOUNTED" -eq 1 ] && { umount /p_chk 2>/dev/null; rm -rf /p_chk 2>/dev/null; };
     [ "$SYSTEM_MOUNTED" -eq 1 ] && { umount /s_chk 2>/dev/null; rm -rf /s_chk 2>/dev/null; };
 fi;
 
@@ -203,10 +269,38 @@ fi;
 ui_print "--------------------------------------";
 
 ui_print "- Flashing kernel...";
-split_boot;
+# Rename staged files (MUNCH-Image -> Image, MUNCH-dtb -> dtb, MUNCH-dtbo.img -> dtbo.img)
+mv *-Image $home/Image 2>/dev/null || true
+mv *-dtb $home/dtb 2>/dev/null || true
+mv *-dtbo.img $home/dtbo.img 2>/dev/null || true
+
+# Verify Image exists
+[ -f "$home/Image" ] || abort "  ! Kernel Image not found in $home";
+
+dump_boot;
 patch_cmdline "e404_args" "e404_args=${rom_arg:-rom_aosp},dtbo_oem,dtb_def,batt_def";
 patch_cmdline "audit" "audit=0";
-flash_boot;
+write_boot;
+
+if [ -f "$home/dtb" ] && [ "$is_slot_device" -eq 1 ]; then
+  ui_print "--> Flashing hardware DTB to vendor_boot partition...";
+  block=/dev/block/bootdevice/by-name/vendor_boot;
+  for testpath in /dev/block/bootdevice/by-name /dev/block/by-name /dev/block/mapper; do
+    if [ -e "$testpath/vendor_boot_a" ] || [ -e "$testpath/vendor_boot" ]; then
+      block="$testpath/vendor_boot";
+      break;
+    fi;
+  done;
+  ramdisk_compression=auto;
+  patch_vbmeta_flag=auto;
+  reset_ak;
+  dump_boot;
+  write_boot;
+fi;
+
+chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null
+chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null
+chmod 666 /dev/mi_display/* 2>/dev/null
 
 chmod 644 /proc/oplusVersion/* 2>/dev/null
 chmod 644 /proc/oplus_charger/* 2>/dev/null

@@ -1336,7 +1336,15 @@ void sde_connector_helper_bridge_enable(struct drm_connector *connector)
 		c_conn->bl_device->props.state &= ~BL_CORE_FBBLANK;
 		if (!(display->panel->cur_mode->dsi_mode_flags & DSI_MODE_FLAG_DMS)
 			&& !(display->panel->cur_mode->dsi_mode_flags & DSI_MODE_FLAG_DMS_FPS)){
-			if(c_conn->bl_device->props.brightness != 0)
+			if (c_conn->bl_device->props.brightness == 0 && c_conn->bl_device->props.brightness_clone != 0) {
+				int target = c_conn->bl_device->props.brightness_clone;
+				if (c_conn->bl_device->props.max_brightness > 0 && target > c_conn->bl_device->props.max_brightness)
+					target = (target * c_conn->bl_device->props.max_brightness) / 4095;
+				if (c_conn->bl_device->props.max_brightness > 0 && target > c_conn->bl_device->props.max_brightness)
+					target = c_conn->bl_device->props.max_brightness;
+				c_conn->bl_device->props.brightness = target;
+			}
+			if (c_conn->bl_device->props.brightness != 0)
 			{
 				backlight_update_status(c_conn->bl_device);
 			}

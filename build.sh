@@ -123,6 +123,14 @@ package_variant() {
     # Stage kernel image as MUNCH-Image
     cp -f "${OUT_DIR}/${variant}/arch/arm64/boot/Image" "${ak3_dir}/MUNCH-Image"
 
+    # Ensure hardware DTB and DTBO are staged as MUNCH-dtb and MUNCH-dtbo.img
+    if [ -f "${ROOT_DIR}/anykernel/dtb" ]; then
+        cp -f "${ROOT_DIR}/anykernel/dtb" "${ak3_dir}/MUNCH-dtb"
+    fi
+    if [ -f "${ROOT_DIR}/anykernel/dtbo.img" ]; then
+        cp -f "${ROOT_DIR}/anykernel/dtbo.img" "${ak3_dir}/MUNCH-dtbo.img"
+    fi
+
     # Ensure anykernel.sh is present and executable
     if [ -f "${ROOT_DIR}/anykernel/anykernel.sh" ]; then
         cp -f "${ROOT_DIR}/anykernel/anykernel.sh" "${ak3_dir}/anykernel.sh"
@@ -141,16 +149,11 @@ package_variant() {
     echo "  Zip Location: ${OUT_DIR}/${zip_name}"
     echo "================================================="
 
-    # Copy to Windows Desktop and Downloads if running under WSL
+    # Copy single clean zip per variant to Windows Desktop (no duplicates)
     if [ -d "/mnt/c/Users/ARUN/Desktop" ]; then
-        cp -f "${OUT_DIR}/${zip_name}" "/mnt/c/Users/ARUN/Desktop/${zip_name}"
+        rm -f "/mnt/c/Users/ARUN/Desktop/${KERNEL_NAME}-${DEVICE}-Universal-${variant_label}-"*.zip
         cp -f "${OUT_DIR}/${zip_name}" "/mnt/c/Users/ARUN/Desktop/${KERNEL_NAME}-${DEVICE}-${variant_label}.zip"
-        echo "  Copied to Desktop: C:\Users\ARUN\Desktop\${zip_name}"
         echo "  Copied to Desktop: C:\Users\ARUN\Desktop\${KERNEL_NAME}-${DEVICE}-${variant_label}.zip"
-    fi
-    if [ -d "/mnt/c/Users/ARUN/Downloads" ]; then
-        cp -f "${OUT_DIR}/${zip_name}" "/mnt/c/Users/ARUN/Downloads/${zip_name}"
-        cp -f "${OUT_DIR}/${zip_name}" "/mnt/c/Users/ARUN/Downloads/${KERNEL_NAME}-${DEVICE}-${variant_label}.zip"
     fi
     cd "${ROOT_DIR}"
 }

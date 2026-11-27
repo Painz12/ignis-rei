@@ -232,11 +232,81 @@ static DEVICE_ATTR_RO(enabled);
 static DEVICE_ATTR_RO(dpms);
 static DEVICE_ATTR_RO(modes);
 
+int __attribute__((weak)) dsi_display_set_disp_param(struct drm_connector *connector, u32 param_type)
+{
+	return 0;
+}
+int __attribute__((weak)) dsi_display_get_disp_param(u64 *val)
+{
+	if (val)
+		*val = 0;
+	return 0;
+}
+ssize_t __attribute__((weak)) dsi_display_read_panel_info(struct drm_connector *connector, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "panel_name=l11r_38_08_0a_dsc_cmd\n");
+}
+ssize_t __attribute__((weak)) dsi_display_read_wp_info(struct drm_connector *connector, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "\n");
+}
+
+static ssize_t disp_param_show(struct device *device,
+			       struct device_attribute *attr,
+			       char *buf)
+{
+	u64 val = 0;
+	dsi_display_get_disp_param(&val);
+	return snprintf(buf, PAGE_SIZE, "0x%llx\n", val);
+}
+
+static ssize_t disp_param_store(struct device *device,
+				struct device_attribute *attr,
+				const char *buf, size_t count)
+{
+	struct drm_connector *connector = to_drm_connector(device);
+	unsigned long val;
+	int ret;
+
+	ret = kstrtoul(buf, 0, &val);
+	if (ret)
+		return ret;
+
+	ret = dsi_display_set_disp_param(connector, (u32)val);
+	if (ret < 0)
+		return ret;
+
+	return count;
+}
+static DEVICE_ATTR_RW(disp_param);
+
+static ssize_t panel_info_show(struct device *device,
+			       struct device_attribute *attr,
+			       char *buf)
+{
+	struct drm_connector *connector = to_drm_connector(device);
+	return dsi_display_read_panel_info(connector, buf);
+}
+static DEVICE_ATTR_RO(panel_info);
+
+static ssize_t wp_info_show(struct device *device,
+			    struct device_attribute *attr,
+			    char *buf)
+{
+	struct drm_connector *connector = to_drm_connector(device);
+	return dsi_display_read_wp_info(connector, buf);
+}
+static DEVICE_ATTR_RO(wp_info);
+
+
 static struct attribute *connector_dev_attrs[] = {
 	&dev_attr_status.attr,
 	&dev_attr_enabled.attr,
 	&dev_attr_dpms.attr,
 	&dev_attr_modes.attr,
+	&dev_attr_disp_param.attr,
+	&dev_attr_panel_info.attr,
+	&dev_attr_wp_info.attr,
 	NULL
 };
 

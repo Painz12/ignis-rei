@@ -218,6 +218,42 @@ static ssize_t brightness_store(struct device *dev,
 }
 static DEVICE_ATTR_RW(brightness);
 
+static ssize_t brightness_clone_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct backlight_device *bd = to_backlight_device(dev);
+
+	return sprintf(buf, "%d\n", bd->props.brightness_clone);
+}
+
+static ssize_t brightness_clone_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	int rc;
+	struct backlight_device *bd = to_backlight_device(dev);
+	unsigned long brightness, target;
+
+	rc = kstrtoul(buf, 0, &brightness);
+	if (rc)
+		return rc;
+
+	bd->props.brightness_clone_backup = brightness;
+	bd->props.brightness_clone = brightness;
+	sysfs_notify(&bd->dev.kobj, NULL, "brightness_clone");
+
+	target = brightness;
+	if (bd->props.max_brightness > 0 && target > bd->props.max_brightness)
+		target = (brightness * bd->props.max_brightness) / 4095;
+	if (bd->props.max_brightness > 0 && target > bd->props.max_brightness)
+		target = bd->props.max_brightness;
+
+	backlight_device_set_brightness(bd, target);
+
+	return count;
+}
+static DEVICE_ATTR_RW(brightness_clone);
+
+
 static ssize_t type_show(struct device *dev, struct device_attribute *attr,
 		char *buf)
 {
@@ -297,6 +333,7 @@ static void bl_device_release(struct device *dev)
 static struct attribute *bl_device_attrs[] = {
 	&dev_attr_bl_power.attr,
 	&dev_attr_brightness.attr,
+	&dev_attr_brightness_clone.attr,
 	&dev_attr_actual_brightness.attr,
 	&dev_attr_max_brightness.attr,
 	&dev_attr_type.attr,
