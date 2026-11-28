@@ -427,6 +427,7 @@
 		gpio = <&tlmm 61 0>;
 		enable-active-high;
 		regulator-boot-on;
+		regulator-always-on;
 		pinctrl-names = "default";
 		pinctrl-0 = <&display_panel_avdd_default>;
 	};
@@ -440,6 +441,7 @@
 		gpio = <&tlmm 71 0>;
 		enable-active-high;
 		regulator-boot-on;
+		regulator-always-on;
 		pinctrl-names = "default";
 		pinctrl-0 = <&display_panel_vci_default>;
 	};

@@ -723,6 +723,8 @@ And public attribution of xiaomi platforms(like L11R and so and)
 		regulator-max-microvolt = <1200000>;
 		regulator-enable-ramp-delay = <135>;
 		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
 		gpio = <&tlmm 69 0>;
 		pinctrl-names = "default";
 		pinctrl-0 = <&oled_dvdd_ldo_en>;

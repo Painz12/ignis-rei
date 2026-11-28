@@ -34,6 +34,8 @@
 		regulator-max-microvolt = <2900000>;
 		regulator-enable-ramp-delay = <135>;
 		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
 		gpio = <&tlmm 13 0>;
 		vin-supply = <&pm8150a_bob>;
 	};
@@ -45,6 +47,8 @@
 		regulator-max-microvolt = <1800000>;
 		regulator-enable-ramp-delay = <135>;
 		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
 		gpio = <&tlmm 22 0>;
 		vin-supply = <&S5A>;
 	};

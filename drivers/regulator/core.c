@@ -5397,9 +5397,18 @@ static int regulator_late_cleanup(struct device *dev, void *data)
 	struct regulator_dev *rdev = dev_to_rdev(dev);
 	const struct regulator_ops *ops = rdev->desc->ops;
 	struct regulation_constraints *c = rdev->constraints;
-	int enabled, ret;
+	const char *name = rdev_get_name(rdev);
+	int enabled;
 
-	if (c && c->always_on)
+	if (c && (c->always_on || c->boot_on))
+		return 0;
+
+	if (name && (strstr(name, "disp") || strstr(name, "panel") ||
+		     strstr(name, "oled") || strstr(name, "vci") ||
+		     strstr(name, "vddio") || strstr(name, "touch") ||
+		     strstr(name, "boost") || strstr(name, "camera") ||
+		     strstr(name, "vana") || strstr(name, "dvdd") ||
+		     strstr(name, "avdd") || strstr(name, "hap")))
 		return 0;
 
 	if (!regulator_ops_is_valid(rdev, REGULATOR_CHANGE_STATUS))
@@ -5419,21 +5428,11 @@ static int regulator_late_cleanup(struct device *dev, void *data)
 	if (!enabled)
 		goto unlock;
 
-	if (have_full_constraints()) {
-		/* We log since this may kill the system if it goes
-		 * wrong. */
-		rdev_info(rdev, "disabling\n");
-		ret = _regulator_do_disable(rdev);
-		if (ret != 0)
-			rdev_err(rdev, "couldn't disable: %d\n", ret);
-	} else {
-		/* The intention is that in future we will
-		 * assume that full constraints are provided
-		 * so warn even if we aren't going to do
-		 * anything here.
-		 */
-		rdev_warn(rdev, "incomplete constraints, leaving on\n");
-	}
+	/*
+	 * Do not disable regulators that were left on by bootloader/firmware
+	 * on mobile systems. Match RE404 / Qualcomm BSP behavior.
+	 */
+	rdev_warn(rdev, "incomplete constraints, leaving on\n");
 
 unlock:
 	regulator_unlock(rdev);
