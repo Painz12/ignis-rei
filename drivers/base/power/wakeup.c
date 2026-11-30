@@ -537,12 +537,47 @@ static bool wakeup_source_not_registered(struct wakeup_source *ws)
  * core of the event by incrementing the counter of of wakeup events being
  * processed.
  */
+#include <linux/moduleparam.h>
+
+static bool enable_qcom_rx_wakelock_ws = false;
+module_param(enable_qcom_rx_wakelock_ws, bool, 0644);
+static bool enable_wlan_extscan_wl_ws = false;
+module_param(enable_wlan_extscan_wl_ws, bool, 0644);
+static bool enable_wlan_pno_wl_ws = false;
+module_param(enable_wlan_pno_wl_ws, bool, 0644);
+static bool enable_netlink_ws = false;
+module_param(enable_netlink_ws, bool, 0644);
+static bool enable_ipa_ws = true;
+module_param(enable_ipa_ws, bool, 0644);
+
+static bool wakeup_source_blocker(struct wakeup_source *ws)
+{
+	if (!ws || !ws->name)
+		return false;
+
+	if (!enable_qcom_rx_wakelock_ws && !strcmp(ws->name, "qcom_rx_wakelock"))
+		return true;
+	if (!enable_wlan_extscan_wl_ws && !strcmp(ws->name, "wlan_extscan_wl"))
+		return true;
+	if (!enable_wlan_pno_wl_ws && !strcmp(ws->name, "wlan_pno_wl"))
+		return true;
+	if (!enable_netlink_ws && !strcmp(ws->name, "NETLINK"))
+		return true;
+	if (!enable_ipa_ws && (!strcmp(ws->name, "IPA_WS") || !strcmp(ws->name, "ipa_ws")))
+		return true;
+
+	return false;
+}
+
 static void wakeup_source_activate(struct wakeup_source *ws)
 {
 	unsigned int cec;
 
 	if (WARN_ONCE(wakeup_source_not_registered(ws),
 			"unregistered wakeup source\n"))
+		return;
+
+	if (wakeup_source_blocker(ws))
 		return;
 
 	ws->active = true;
