@@ -149,11 +149,11 @@ package_variant() {
     echo "  Zip Location: ${OUT_DIR}/${zip_name}"
     echo "================================================="
 
-    # Copy single clean zip per variant to Windows Desktop (no duplicates)
+    # Copy full timestamped zip to Windows Desktop (clean previous build of same variant)
     if [ -d "/mnt/c/Users/ARUN/Desktop" ]; then
-        rm -f "/mnt/c/Users/ARUN/Desktop/${KERNEL_NAME}-${DEVICE}-Universal-${variant_label}-"*.zip
-        cp -f "${OUT_DIR}/${zip_name}" "/mnt/c/Users/ARUN/Desktop/${KERNEL_NAME}-${DEVICE}-${variant_label}.zip"
-        echo "  Copied to Desktop: C:\Users\ARUN\Desktop\${KERNEL_NAME}-${DEVICE}-${variant_label}.zip"
+        rm -f "/mnt/c/Users/ARUN/Desktop/${KERNEL_NAME}-${DEVICE}-Universal-${variant_label}-"*.zip "/mnt/c/Users/ARUN/Desktop/${KERNEL_NAME}-${DEVICE}-${variant_label}.zip"
+        cp -f "${OUT_DIR}/${zip_name}" "/mnt/c/Users/ARUN/Desktop/${zip_name}"
+        echo "  Copied to Desktop: C:\Users\ARUN\Desktop\${zip_name}"
     fi
     cd "${ROOT_DIR}"
 }
