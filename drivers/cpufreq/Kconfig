@@ -1,5 +1,14 @@
 menu "CPU Frequency scaling"
 
+config IGNIS_UV_BATTERY
+	bool "Ignis-Rei UV Battery Mode (Downclock CPU/GPU for maximum battery)"
+	default n
+	help
+	  Caps CPU and GPU maximum frequencies to lower CPRh/RPMh voltage
+	  corners for maximum battery savings while preserving 120Hz UI
+	  smoothness.
+
+
 config CPU_FREQ
 	bool "CPU Frequency scaling"
 	select SRCU

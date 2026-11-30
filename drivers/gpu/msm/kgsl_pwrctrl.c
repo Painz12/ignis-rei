@@ -200,9 +200,15 @@ static unsigned int _adjust_pwrlevel(struct kgsl_pwrctrl *pwr, int level,
 		max_pwrlevel = pwr->active_pwrlevel;
 
 	if (level < max_pwrlevel)
-		return max_pwrlevel;
+		level = max_pwrlevel;
 	if (level > min_pwrlevel)
-		return min_pwrlevel;
+		level = min_pwrlevel;
+
+#ifdef CONFIG_IGNIS_UV_BATTERY
+	while (level < min_pwrlevel &&
+	       pwr->pwrlevels[level].gpu_freq > 490000000)
+		level++;
+#endif
 
 	return level;
 }

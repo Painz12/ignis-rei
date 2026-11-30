@@ -2268,6 +2268,18 @@ static int cpufreq_set_policy(struct cpufreq_policy *policy,
 	blocking_notifier_call_chain(&cpufreq_policy_notifier_list,
 			CPUFREQ_ADJUST, new_policy);
 
+#ifdef CONFIG_IGNIS_UV_BATTERY
+	if (policy->cpu < 4 && new_policy->max > 1708800)
+		new_policy->max = 1708800;
+	else if (policy->cpu >= 4 && policy->cpu < 7 && new_policy->max > 2016000)
+		new_policy->max = 2016000;
+	else if (policy->cpu >= 7 && new_policy->max > 2323200)
+		new_policy->max = 2323200;
+
+	if (new_policy->min > new_policy->max)
+		new_policy->min = new_policy->max;
+#endif
+
 	/* adjust if necessary - hardware incompatibility */
 	blocking_notifier_call_chain(&cpufreq_policy_notifier_list,
 			CPUFREQ_THERMAL, new_policy);

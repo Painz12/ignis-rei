@@ -75,24 +75,43 @@ MAKE_FLAGS=(
 )
 
 build_kernel() {
-    local variant="$1" # ksu or noksu
+    local variant="$1" # ksu, noksu, uv-ksu, uv-noksu
     local out_sub="${OUT_DIR}/${variant}"
     mkdir -p "${out_sub}"
 
     echo ">>> Generating defconfig for [${variant}]..."
-    if [ "$variant" = "noksu" ]; then
-        ./scripts/kconfig/merge_config.sh -m -O "${out_sub}" \
-            arch/arm64/configs/vendor/kona-perf_defconfig \
-            arch/arm64/configs/vendor/xiaomi/sm8250-common.config \
-            arch/arm64/configs/vendor/xiaomi/munch.config \
-            arch/arm64/configs/vendor/xiaomi/noksu.config
-    else
-        ./scripts/kconfig/merge_config.sh -m -O "${out_sub}" \
-            arch/arm64/configs/vendor/kona-perf_defconfig \
-            arch/arm64/configs/vendor/xiaomi/sm8250-common.config \
-            arch/arm64/configs/vendor/xiaomi/munch.config \
-            arch/arm64/configs/vendor/xiaomi/ksu.config
-    fi
+    case "$variant" in
+        noksu)
+            ./scripts/kconfig/merge_config.sh -m -O "${out_sub}" \
+                arch/arm64/configs/vendor/kona-perf_defconfig \
+                arch/arm64/configs/vendor/xiaomi/sm8250-common.config \
+                arch/arm64/configs/vendor/xiaomi/munch.config \
+                arch/arm64/configs/vendor/xiaomi/noksu.config
+            ;;
+        uv-noksu)
+            ./scripts/kconfig/merge_config.sh -m -O "${out_sub}" \
+                arch/arm64/configs/vendor/kona-perf_defconfig \
+                arch/arm64/configs/vendor/xiaomi/sm8250-common.config \
+                arch/arm64/configs/vendor/xiaomi/munch.config \
+                arch/arm64/configs/vendor/xiaomi/noksu.config \
+                arch/arm64/configs/vendor/xiaomi/uv.config
+            ;;
+        uv-ksu)
+            ./scripts/kconfig/merge_config.sh -m -O "${out_sub}" \
+                arch/arm64/configs/vendor/kona-perf_defconfig \
+                arch/arm64/configs/vendor/xiaomi/sm8250-common.config \
+                arch/arm64/configs/vendor/xiaomi/munch.config \
+                arch/arm64/configs/vendor/xiaomi/ksu.config \
+                arch/arm64/configs/vendor/xiaomi/uv.config
+            ;;
+        *)
+            ./scripts/kconfig/merge_config.sh -m -O "${out_sub}" \
+                arch/arm64/configs/vendor/kona-perf_defconfig \
+                arch/arm64/configs/vendor/xiaomi/sm8250-common.config \
+                arch/arm64/configs/vendor/xiaomi/munch.config \
+                arch/arm64/configs/vendor/xiaomi/ksu.config
+            ;;
+    esac
     make O="${out_sub}" "${MAKE_FLAGS[@]}" olddefconfig
 
     echo ">>> Compiling Kernel [${variant}]..."
@@ -107,9 +126,14 @@ build_kernel() {
 }
 
 package_variant() {
-    local variant="$1" # ksu or noksu
+    local variant="$1" # ksu, noksu, uv-ksu, uv-noksu
     local variant_label="KSU"
-    [ "$variant" = "noksu" ] && variant_label="NoKSU"
+    case "$variant" in
+        noksu) variant_label="NoKSU" ;;
+        uv-ksu) variant_label="UV-KSU" ;;
+        uv-noksu) variant_label="UV-NoKSU" ;;
+        *) variant_label="KSU" ;;
+    esac
 
     echo ">>> Packaging flashable AnyKernel3 zip for [${variant_label}]..."
     local ak3_dir="${OUT_DIR}/AK3_${variant}"
@@ -167,6 +191,20 @@ case "$BUILD_TARGET" in
     noksu)
         build_kernel "noksu"
         package_variant "noksu"
+        ;;
+    uv-ksu)
+        build_kernel "uv-ksu"
+        package_variant "uv-ksu"
+        ;;
+    uv-noksu)
+        build_kernel "uv-noksu"
+        package_variant "uv-noksu"
+        ;;
+    uv)
+        build_kernel "uv-ksu"
+        package_variant "uv-ksu"
+        build_kernel "uv-noksu"
+        package_variant "uv-noksu"
         ;;
     all|both|*)
         build_kernel "ksu"
