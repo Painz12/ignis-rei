@@ -282,45 +282,7 @@ patch_cmdline "e404_args" "e404_args=${rom_arg:-rom_aosp},dtbo_oem,dtb_def,batt_
 patch_cmdline "audit" "audit=0";
 write_boot;
 
-if [ -f "$home/dtb" ] && [ "$is_slot_device" -eq 1 ]; then
-  ui_print "--> Flashing hardware DTB to vendor_boot partition...";
-  block=/dev/block/bootdevice/by-name/vendor_boot;
-  for testpath in /dev/block/bootdevice/by-name /dev/block/by-name /dev/block/mapper; do
-    if [ -e "$testpath/vendor_boot_a" ] || [ -e "$testpath/vendor_boot" ]; then
-      block="$testpath/vendor_boot";
-      break;
-    fi;
-  done;
-  ramdisk_compression=auto;
-  patch_vbmeta_flag=auto;
-  reset_ak;
-  dump_boot;
-  write_boot;
-fi;
-
-chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null
-chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null
-chmod 666 /dev/mi_display/* 2>/dev/null
-
-chmod 644 /proc/oplusVersion/* 2>/dev/null
-chmod 644 /proc/oplus_charger/* 2>/dev/null
-chmod 666 /proc/theiaPwkReport 2>/dev/null
-chmod 666 /proc/bootprof 2>/dev/null
-chmod 666 /proc/storage/buf_log 2>/dev/null
-chmod 666 /proc/oplus_storage/io_metrics/forever/* 2>/dev/null
-chmod 666 /proc/oplus_scheduler/sched_assist/* 2>/dev/null
-chmod 666 /proc/oplus_scheduler/sched_assist/audio/* 2>/dev/null
-chmod 666 /proc/oplus_frame_boost/* 2>/dev/null
-chmod 666 /proc/oplus_binder/* 2>/dev/null
-chmod 666 /proc/sys/fbg/* 2>/dev/null
-chmod 666 /proc/oplus_afs_config/afs_config 2>/dev/null
-chmod 666 /proc/oplus_mem/memory_monitor 2>/dev/null
-chmod 666 /proc/devinfo/lcd* 2>/dev/null
-chmod 666 /sys/class/oplus_chg/*/* 2>/dev/null
-pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
-settings put global hidden_api_policy 1 2>/dev/null || true
-
-# Post-boot tuning service for KernelSU/Magisk/APatch (ensures uclamp & vm.page-cluster persistence)
+# Post-boot tuning service for KernelSU/Magisk/APatch (runs safely after Android boots)
 if [ -d /data/adb/service.d ]; then
     cat << 'EOF_POSTBOOT' > /data/adb/service.d/99-ignis-rei.sh
 #!/system/bin/sh
@@ -341,16 +303,33 @@ sysctl -w vm.dirty_ratio=15 2>/dev/null || true
 sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
 sysctl -w vm.watermark_scale_factor=150 2>/dev/null || true
 sysctl -w vm.min_free_kbytes=65536 2>/dev/null || true
+chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null || true
+chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null || true
+chmod 666 /dev/mi_display/* 2>/dev/null || true
+chmod 644 /proc/oplusVersion/* 2>/dev/null || true
+chmod 644 /proc/oplus_charger/* 2>/dev/null || true
+chmod 666 /proc/theiaPwkReport 2>/dev/null || true
+chmod 666 /proc/bootprof 2>/dev/null || true
+chmod 666 /proc/storage/buf_log 2>/dev/null || true
+chmod 666 /proc/oplus_storage/io_metrics/forever/* 2>/dev/null || true
 chmod 666 /proc/oplus_scheduler/sched_assist/* 2>/dev/null || true
 chmod 666 /proc/oplus_scheduler/sched_assist/audio/* 2>/dev/null || true
 chmod 666 /proc/oplus_frame_boost/* 2>/dev/null || true
+chmod 666 /proc/oplus_binder/* 2>/dev/null || true
+chmod 666 /proc/sys/fbg/* 2>/dev/null || true
+chmod 666 /proc/oplus_afs_config/afs_config 2>/dev/null || true
+chmod 666 /proc/oplus_mem/memory_monitor 2>/dev/null || true
+chmod 666 /proc/devinfo/lcd* 2>/dev/null || true
 chmod 666 /proc/fg_uid/* 2>/dev/null || true
 chmod 666 /proc/oplus_uc/* 2>/dev/null || true
 chmod 666 /sys/class/oplus_chg/*/* 2>/dev/null || true
+pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
+settings put global hidden_api_policy 1 2>/dev/null || true
 EOF_POSTBOOT
     chmod 755 /data/adb/service.d/99-ignis-rei.sh
 fi
 
+# Live tuning (ONLY when flashing from booted Android, NEVER in recovery)
 if [ "$BOOTMODE" = "true" ]; then
     for p in /sys/devices/system/cpu/cpufreq/policy*/schedutil/down_rate_limit_us; do
         [ -f "$p" ] && echo 5000 > "$p" 2>/dev/null
@@ -362,14 +341,31 @@ if [ "$BOOTMODE" = "true" ]; then
     sysctl -w vm.vfs_cache_pressure=60 2>/dev/null || true
     sysctl -w vm.dirty_background_ratio=5 2>/dev/null || true
     sysctl -w vm.dirty_ratio=15 2>/dev/null || true
-sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
-sysctl -w vm.watermark_scale_factor=150 2>/dev/null || true
-sysctl -w vm.min_free_kbytes=65536 2>/dev/null || true
+    sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
+    sysctl -w vm.watermark_scale_factor=150 2>/dev/null || true
+    sysctl -w vm.min_free_kbytes=65536 2>/dev/null || true
+    chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null || true
+    chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null || true
+    chmod 666 /dev/mi_display/* 2>/dev/null || true
+    chmod 644 /proc/oplusVersion/* 2>/dev/null || true
+    chmod 644 /proc/oplus_charger/* 2>/dev/null || true
+    chmod 666 /proc/theiaPwkReport 2>/dev/null || true
+    chmod 666 /proc/bootprof 2>/dev/null || true
+    chmod 666 /proc/storage/buf_log 2>/dev/null || true
+    chmod 666 /proc/oplus_storage/io_metrics/forever/* 2>/dev/null || true
     chmod 666 /proc/oplus_scheduler/sched_assist/* 2>/dev/null || true
     chmod 666 /proc/oplus_scheduler/sched_assist/audio/* 2>/dev/null || true
     chmod 666 /proc/oplus_frame_boost/* 2>/dev/null || true
+    chmod 666 /proc/oplus_binder/* 2>/dev/null || true
+    chmod 666 /proc/sys/fbg/* 2>/dev/null || true
+    chmod 666 /proc/oplus_afs_config/afs_config 2>/dev/null || true
+    chmod 666 /proc/oplus_mem/memory_monitor 2>/dev/null || true
+    chmod 666 /proc/devinfo/lcd* 2>/dev/null || true
     chmod 666 /proc/fg_uid/* 2>/dev/null || true
     chmod 666 /proc/oplus_uc/* 2>/dev/null || true
+    chmod 666 /sys/class/oplus_chg/*/* 2>/dev/null || true
+    pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
+    settings put global hidden_api_policy 1 2>/dev/null || true
 fi
 
 
