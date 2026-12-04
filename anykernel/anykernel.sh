@@ -269,10 +269,19 @@ fi;
 ui_print "--------------------------------------";
 
 ui_print "- Flashing kernel...";
-# Rename staged files (MUNCH-Image -> Image, MUNCH-dtb -> dtb, MUNCH-dtbo.img -> dtbo.img)
+# Rename staged kernel image
 mv *-Image $home/Image 2>/dev/null || true
-mv *-dtb $home/dtb 2>/dev/null || true
-mv *-dtbo.img $home/dtbo.img 2>/dev/null || true
+
+# Only flash stock MIUI/HyperOS DTB & DTBO on MIUI/HyperOS (rom_oem).
+# On AOSP/crDroid/OPlus ports, preserve the ROM's own DTB and DTBO to prevent GPU/display mismatch!
+if [ "$IS_MIUI" -eq 1 ]; then
+    ui_print "  -> Applying MIUI/HyperOS hardware DTB & DTBO...";
+    mv *-dtb $home/dtb 2>/dev/null || true
+    mv *-dtbo.img $home/dtbo.img 2>/dev/null || true
+else
+    ui_print "  -> Preserving ROM's native DTB & DTBO (boot Image only)...";
+    rm -f *-dtb $home/dtb *-dtbo.img $home/dtbo.img 2>/dev/null || true
+fi;
 
 # Verify Image exists
 [ -f "$home/Image" ] || abort "  ! Kernel Image not found in $home";
