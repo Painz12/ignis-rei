@@ -337,19 +337,23 @@ sleep 3
 for p in /sys/devices/system/cpu/cpufreq/policy*/schedutil/down_rate_limit_us; do
     [ -f "$p" ] && echo 5000 > "$p" 2>/dev/null
 done
+[ -f /dev/stune/top-app/schedtune.prefer_idle ] && echo 1 > /dev/stune/top-app/schedtune.prefer_idle 2>/dev/null
 [ -f /dev/cpuctl/top-app/cpu.uclamp.min ] && echo 10 > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null
 [ -f /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && echo 1 > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null
 sysctl -w vm.page-cluster=0 2>/dev/null || true
-sysctl -w vm.swappiness=100 2>/dev/null || true
+sysctl -w vm.swappiness=80 2>/dev/null || true
 sysctl -w vm.vfs_cache_pressure=60 2>/dev/null || true
 sysctl -w vm.dirty_background_ratio=5 2>/dev/null || true
 sysctl -w vm.dirty_ratio=15 2>/dev/null || true
 sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
-sysctl -w vm.watermark_scale_factor=150 2>/dev/null || true
-sysctl -w vm.min_free_kbytes=65536 2>/dev/null || true
+sysctl -w vm.watermark_scale_factor=50 2>/dev/null || true
+sysctl -w vm.min_free_kbytes=32768 2>/dev/null || true
 chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null || true
 chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null || true
 chmod 666 /dev/mi_display/* 2>/dev/null || true
+EOF_POSTBOOT
+    if [ "$IS_OPLUS" -eq 1 ]; then
+        cat << 'EOF_OPLUS' >> /data/adb/service.d/99-ignis-rei.sh
 chmod 644 /proc/oplusVersion/* 2>/dev/null || true
 chmod 644 /proc/oplus_charger/* 2>/dev/null || true
 chmod 666 /proc/theiaPwkReport 2>/dev/null || true
@@ -369,7 +373,8 @@ chmod 666 /proc/oplus_uc/* 2>/dev/null || true
 chmod 666 /sys/class/oplus_chg/*/* 2>/dev/null || true
 pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
 settings put global hidden_api_policy 1 2>/dev/null || true
-EOF_POSTBOOT
+EOF_OPLUS
+    fi
     chmod 755 /data/adb/service.d/99-ignis-rei.sh
 fi
 
@@ -378,16 +383,17 @@ if [ "$BOOTMODE" = "true" ]; then
     for p in /sys/devices/system/cpu/cpufreq/policy*/schedutil/down_rate_limit_us; do
         [ -f "$p" ] && echo 5000 > "$p" 2>/dev/null
     done
+    [ -f /dev/stune/top-app/schedtune.prefer_idle ] && echo 1 > /dev/stune/top-app/schedtune.prefer_idle 2>/dev/null
     [ -f /dev/cpuctl/top-app/cpu.uclamp.min ] && echo 10 > /dev/cpuctl/top-app/cpu.uclamp.min 2>/dev/null
     [ -f /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && echo 1 > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null
     sysctl -w vm.page-cluster=0 2>/dev/null || true
-    sysctl -w vm.swappiness=100 2>/dev/null || true
+    sysctl -w vm.swappiness=80 2>/dev/null || true
     sysctl -w vm.vfs_cache_pressure=60 2>/dev/null || true
     sysctl -w vm.dirty_background_ratio=5 2>/dev/null || true
     sysctl -w vm.dirty_ratio=15 2>/dev/null || true
     sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
-    sysctl -w vm.watermark_scale_factor=150 2>/dev/null || true
-    sysctl -w vm.min_free_kbytes=65536 2>/dev/null || true
+    sysctl -w vm.watermark_scale_factor=50 2>/dev/null || true
+    sysctl -w vm.min_free_kbytes=32768 2>/dev/null || true
     chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null || true
     chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null || true
     chmod 666 /dev/mi_display/* 2>/dev/null || true
