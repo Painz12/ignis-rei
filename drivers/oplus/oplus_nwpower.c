@@ -979,6 +979,8 @@ static void nwpower_netlink_exit(void) {
 
 static int __init nwpower_init(void) {
 	int ret = 0;
+	if (early_rom_type != 3)
+		return 0;
 	ret = nwpower_netlink_init();
 	if (ret < 0) {
 		printk("[oplus_nwpower] netlink: failed to init netlink.\n");

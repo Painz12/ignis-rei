@@ -4,6 +4,7 @@
 #include <linux/kernel.h>
 #include <linux/init.h>
 #include <linux/fs.h>
+#include <linux/e404_attributes.h>
 
 #define LINK_DIR "oemports10t"
 #define LINK_FILE "danda"
@@ -14,6 +15,8 @@ static struct proc_dir_entry *oem_link_file;
 
 static int __init oemports10t_init(void)
 {
+	if (early_rom_type != 3)
+		return 0;
 	oem_link_dir = proc_mkdir(LINK_DIR, NULL);
 	if (!oem_link_dir) {
 		pr_err("oemports10t: failed to create proc dir %s\n", LINK_DIR);

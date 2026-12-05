@@ -30,6 +30,7 @@
 #include <linux/rwsem.h>
 #include <linux/delay.h>
 #include <linux/kthread.h>
+#include <linux/e404_attributes.h>
 #include <linux/freezer.h>
 #include <linux/memcontrol.h>
 #include <linux/delayacct.h>
@@ -1529,6 +1530,8 @@ static void nandswap_stop(void)
 
 static int __init nandswap_init(void)
 {
+	if (early_rom_type != 3)
+		return 0;
 	//TODO: priority tuning for nswapoutd/nswapind
 	//struct sched_param param = { .sched_priority = MAX_USER_RT_PRIO -1 };
 	//struct sched_param param = { .sched_priority = 1 };

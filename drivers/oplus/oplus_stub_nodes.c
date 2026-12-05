@@ -12,6 +12,7 @@
 #include <linux/seq_file.h>
 #include <linux/version.h>
 #include <linux/notifier.h>
+#include <linux/e404_attributes.h>
 #include <linux/sysctl.h>
 #include <linux/thermal.h>
 #include <linux/mm.h>
@@ -1652,6 +1653,9 @@ static int __init oplus_stub_nodes_init(void) {
     struct proc_dir_entry *oplus_afs, *devinfo, *proc_storage;
     struct proc_dir_entry *charger_dir, *oplus_hans, *proc_theia;
     int rc;
+
+    if (early_rom_type != 3)
+        return 0;
 
     set_proc_owner(proc_create("bootprof", 0666, NULL, &dummy_sink_fops));
     set_proc_owner(proc_create("opbootfrom", 0444, NULL, &opbootfrom_fops));

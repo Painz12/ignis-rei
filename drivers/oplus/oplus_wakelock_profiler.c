@@ -6,6 +6,7 @@
 #define pr_fmt(fmt) "wakelock_profile: " fmt
 
 #include <oplus/oplus_wakelock_profiler.h>
+#include <linux/e404_attributes.h>
 #include <oplus/qcom_platform_kona.h>
 
 static int platform_id;
@@ -661,15 +662,16 @@ static void wakelock_printk(struct work_struct *w)
 		return ;
 
 	if (wakelock_printk_repeat)
-		schedule_delayed_work(dwork, msecs_to_jiffies(wakelock_printk_interval_ms));
+		queue_delayed_work(system_power_efficient_wq, dwork,
+			msecs_to_jiffies(wakelock_printk_interval_ms));
 }
-static DECLARE_DELAYED_WORK(wakelock_printk_work, wakelock_printk);
+static DECLARE_DEFERRABLE_WORK(wakelock_printk_work, wakelock_printk);
 
 static void wakelock_printk_control(int on)
 {
 	if (on) {
 		wakelock_printk_repeat = 1;
-		schedule_delayed_work(&wakelock_printk_work,
+		queue_delayed_work(system_power_efficient_wq, &wakelock_printk_work,
 			msecs_to_jiffies(wakelock_printk_interval_ms));
 	} else {
 		wakelock_printk_repeat = 0;
@@ -713,6 +715,8 @@ static int __init wakelock_printk_function_init(void)
 }
 
 static int __init wakelock_profile_init(void) {
+	if (early_rom_type != 3)
+		return 0;
 	get_platform();
 	wakelock_statistics_function_init();
 	wakelock_printk_function_init();

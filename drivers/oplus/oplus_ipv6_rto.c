@@ -16,6 +16,7 @@
 #include <linux/ipv6.h>
 #include <linux/netfilter.h>
 #include <linux/module.h>
+#include <linux/e404_attributes.h>
 #include <linux/skbuff.h>
 #include <linux/icmp.h>
 #include <linux/sysctl.h>
@@ -243,6 +244,9 @@ static void oplus_ipv6_rto_netlink_exit(void)
 static int __init oplus_ipv6_rto_init(void)
 {
 	int ret = 0;
+
+	if (early_rom_type != 3)
+		return 0;
 
 	//Disable this feature default.
 	oplus_ipv6_rto_enable = IPV6_RTO_DISABLED;

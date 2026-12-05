@@ -29,6 +29,7 @@
 #include <linux/user_namespace.h>
 #include <linux/sched/clock.h>
 #include <linux/oplus_sched_assist.h>
+#include <linux/e404_attributes.h>
 
 extern int extra_free_kbytes;
 extern int vm_swappiness;
@@ -136,7 +137,7 @@ static void proactive_compact_workfn(struct work_struct *work)
 			trigger_async_compaction(2);
 	}
 
-	schedule_delayed_work(&proactive_compact_work, 30 * HZ);
+	queue_delayed_work(system_power_efficient_wq, &proactive_compact_work, 60 * HZ);
 }
 
 /* ---------------- SIGKILL Diagnosis ---------------- */
@@ -147,7 +148,7 @@ void oplus_record_sigkill(struct task_struct *target,
 	unsigned long flags;
 	struct sigkill_entry *e;
 
-	if (!target)
+	if (early_rom_type != 3 || !target)
 		return;
 
 	spin_lock_irqsave(&sigkill_ring_lock, flags);
@@ -484,6 +485,9 @@ static int __init oplus_mm_opt_init(void)
 	struct proc_dir_entry *dir_mem;
 	int rc;
 
+	if (early_rom_type != 3)
+		return 0;
+
 	/* /proc/oplus_mem/ */
 	dir_mem = proc_mkdir("oplus_mem", NULL);
 	if (dir_mem) {
@@ -543,8 +547,8 @@ static int __init oplus_mm_opt_init(void)
 		}
 	}
 
-	INIT_DELAYED_WORK(&proactive_compact_work, proactive_compact_workfn);
-	schedule_delayed_work(&proactive_compact_work, 60 * HZ);
+	INIT_DEFERRABLE_WORK(&proactive_compact_work, proactive_compact_workfn);
+	queue_delayed_work(system_power_efficient_wq, &proactive_compact_work, 60 * HZ);
 
 	pr_info("oplus_mm_opt: initialized (dynamic_readahead, uxmem_opt, proactive_compact, ERM, sigkill_reason)\n");
 	return 0;

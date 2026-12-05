@@ -4,6 +4,7 @@
  */
 #include <linux/uaccess.h>
 #include <linux/module.h>
+#include <linux/e404_attributes.h>
 #include <linux/moduleparam.h>
 #include <linux/kernel.h>
 #include <linux/proc_fs.h>
@@ -531,6 +532,9 @@ static const struct file_operations project_info_fops = {
 static int __init oplus_project_init(void)
 {
     struct proc_dir_entry *p_entry;
+
+    if (early_rom_type != 3)
+        return 0;
 
     oplus_info = proc_mkdir("oplusVersion", NULL);
     if (!oplus_info) {

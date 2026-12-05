@@ -348,6 +348,9 @@ sysctl -w vm.dirty_ratio=15 2>/dev/null || true
 sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
 sysctl -w vm.watermark_scale_factor=50 2>/dev/null || true
 sysctl -w vm.min_free_kbytes=32768 2>/dev/null || true
+sysctl -w vm.stat_interval=10 2>/dev/null || true
+sysctl -w vm.dirty_writeback_centisecs=1500 2>/dev/null || true
+[ -f /sys/module/lpm_levels/parameters/sleep_disabled ] && echo N > /sys/module/lpm_levels/parameters/sleep_disabled 2>/dev/null || true
 chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null || true
 chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null || true
 chmod 666 /dev/mi_display/* 2>/dev/null || true
@@ -394,28 +397,33 @@ if [ "$BOOTMODE" = "true" ]; then
     sysctl -w vm.watermark_boost_factor=0 2>/dev/null || true
     sysctl -w vm.watermark_scale_factor=50 2>/dev/null || true
     sysctl -w vm.min_free_kbytes=32768 2>/dev/null || true
+    sysctl -w vm.stat_interval=10 2>/dev/null || true
+    sysctl -w vm.dirty_writeback_centisecs=1500 2>/dev/null || true
+    [ -f /sys/module/lpm_levels/parameters/sleep_disabled ] && echo N > /sys/module/lpm_levels/parameters/sleep_disabled 2>/dev/null || true
     chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null || true
     chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null || true
     chmod 666 /dev/mi_display/* 2>/dev/null || true
-    chmod 644 /proc/oplusVersion/* 2>/dev/null || true
-    chmod 644 /proc/oplus_charger/* 2>/dev/null || true
-    chmod 666 /proc/theiaPwkReport 2>/dev/null || true
-    chmod 666 /proc/bootprof 2>/dev/null || true
-    chmod 666 /proc/storage/buf_log 2>/dev/null || true
-    chmod 666 /proc/oplus_storage/io_metrics/forever/* 2>/dev/null || true
-    chmod 666 /proc/oplus_scheduler/sched_assist/* 2>/dev/null || true
-    chmod 666 /proc/oplus_scheduler/sched_assist/audio/* 2>/dev/null || true
-    chmod 666 /proc/oplus_frame_boost/* 2>/dev/null || true
-    chmod 666 /proc/oplus_binder/* 2>/dev/null || true
-    chmod 666 /proc/sys/fbg/* 2>/dev/null || true
-    chmod 666 /proc/oplus_afs_config/afs_config 2>/dev/null || true
-    chmod 666 /proc/oplus_mem/memory_monitor 2>/dev/null || true
-    chmod 666 /proc/devinfo/lcd* 2>/dev/null || true
-    chmod 666 /proc/fg_uid/* 2>/dev/null || true
-    chmod 666 /proc/oplus_uc/* 2>/dev/null || true
-    chmod 666 /sys/class/oplus_chg/*/* 2>/dev/null || true
-    pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
-    settings put global hidden_api_policy 1 2>/dev/null || true
+    if [ "$IS_OPLUS" -eq 1 ]; then
+        chmod 644 /proc/oplusVersion/* 2>/dev/null || true
+        chmod 644 /proc/oplus_charger/* 2>/dev/null || true
+        chmod 666 /proc/theiaPwkReport 2>/dev/null || true
+        chmod 666 /proc/bootprof 2>/dev/null || true
+        chmod 666 /proc/storage/buf_log 2>/dev/null || true
+        chmod 666 /proc/oplus_storage/io_metrics/forever/* 2>/dev/null || true
+        chmod 666 /proc/oplus_scheduler/sched_assist/* 2>/dev/null || true
+        chmod 666 /proc/oplus_scheduler/sched_assist/audio/* 2>/dev/null || true
+        chmod 666 /proc/oplus_frame_boost/* 2>/dev/null || true
+        chmod 666 /proc/oplus_binder/* 2>/dev/null || true
+        chmod 666 /proc/sys/fbg/* 2>/dev/null || true
+        chmod 666 /proc/oplus_afs_config/afs_config 2>/dev/null || true
+        chmod 666 /proc/oplus_mem/memory_monitor 2>/dev/null || true
+        chmod 666 /proc/devinfo/lcd* 2>/dev/null || true
+        chmod 666 /proc/fg_uid/* 2>/dev/null || true
+        chmod 666 /proc/oplus_uc/* 2>/dev/null || true
+        chmod 666 /sys/class/oplus_chg/*/* 2>/dev/null || true
+        pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
+        settings put global hidden_api_policy 1 2>/dev/null || true
+    fi
 fi
 
 

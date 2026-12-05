@@ -22,6 +22,7 @@
 #include <linux/slab.h>
 #include <linux/string.h>
 #include <linux/oplus_sched_assist.h>
+#include <linux/e404_attributes.h>
 
 #define MAX_FG_UIDS		16
 #define MAX_UX_INHERIT_DEPTH	16
@@ -667,6 +668,9 @@ static int __init oplus_sched_assist_init(void)
 	struct proc_dir_entry *dir_sched, *dir_sa, *dir_audio;
 	struct proc_dir_entry *dir_fbg, *dir_binder, *dir_fg, *dir_uc;
 	struct proc_dir_entry *dir_game, *dir_fsync;
+
+	if (early_rom_type != 3)
+		return 0;
 
 	/* /proc/fg_uid/fg_uids */
 	dir_fg = proc_mkdir("fg_uid", NULL);

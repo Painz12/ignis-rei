@@ -5398,7 +5398,7 @@ static int regulator_late_cleanup(struct device *dev, void *data)
 	const struct regulator_ops *ops = rdev->desc->ops;
 	struct regulation_constraints *c = rdev->constraints;
 	const char *name = rdev_get_name(rdev);
-	int enabled;
+	int enabled, ret;
 
 	if (c && (c->always_on || c->boot_on))
 		return 0;
@@ -5406,9 +5406,8 @@ static int regulator_late_cleanup(struct device *dev, void *data)
 	if (name && (strstr(name, "disp") || strstr(name, "panel") ||
 		     strstr(name, "oled") || strstr(name, "vci") ||
 		     strstr(name, "vddio") || strstr(name, "touch") ||
-		     strstr(name, "boost") || strstr(name, "camera") ||
-		     strstr(name, "vana") || strstr(name, "dvdd") ||
-		     strstr(name, "avdd") || strstr(name, "hap")))
+		     strstr(name, "dvdd") || strstr(name, "avdd") ||
+		     strstr(name, "hap")))
 		return 0;
 
 	if (!regulator_ops_is_valid(rdev, REGULATOR_CHANGE_STATUS))
@@ -5428,11 +5427,14 @@ static int regulator_late_cleanup(struct device *dev, void *data)
 	if (!enabled)
 		goto unlock;
 
-	/*
-	 * Do not disable regulators that were left on by bootloader/firmware
-	 * on mobile systems. Match RE404 / Qualcomm BSP behavior.
-	 */
-	rdev_warn(rdev, "incomplete constraints, leaving on\n");
+	if (have_full_constraints()) {
+		rdev_info(rdev, "disabling\n");
+		ret = _regulator_do_disable(rdev);
+		if (ret != 0)
+			rdev_err(rdev, "couldn't disable: %d\n", ret);
+	} else {
+		rdev_warn(rdev, "incomplete constraints, leaving on\n");
+	}
 
 unlock:
 	regulator_unlock(rdev);

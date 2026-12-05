@@ -3,6 +3,7 @@
 #include <linux/device.h>
 #include <linux/io.h>
 #include <linux/module.h>
+#include <linux/e404_attributes.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
 #include <linux/seq_file.h>
@@ -776,6 +777,8 @@ static const struct file_operations slpi_sleepmon_compact_fops = {
 
 static int __init subsys_sleepmon_init(void)
 {
+	if (early_rom_type != 3)
+		return 0;
 	subsys_proc = proc_mkdir("subsys_sleepmon", NULL);
 
 	proc_create("adsp", 0444, subsys_proc, &adsp_sleepmon_fops);

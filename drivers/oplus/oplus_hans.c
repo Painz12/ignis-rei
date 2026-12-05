@@ -15,6 +15,7 @@
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
+#include <linux/e404_attributes.h>
 #include <linux/string.h>
 #include <net/genetlink.h>
 
@@ -154,7 +155,11 @@ static struct genl_family hans_genl_family = {
 
 static int __init oplus_hans_init(void)
 {
-	int ret = genl_register_family(&hans_genl_family);
+	int ret;
+
+	if (early_rom_type != 3)
+		return 0;
+	ret = genl_register_family(&hans_genl_family);
 
 	if (ret)
 		pr_err("oplus_hans: genl_register_family failed: %d\n", ret);
