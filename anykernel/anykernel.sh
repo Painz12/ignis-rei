@@ -279,23 +279,23 @@ if [ "$IS_MIUI" -eq 1 ]; then
     mv *-dtb $home/dtb 2>/dev/null || true
     mv *-dtbo.img $home/dtbo.img 2>/dev/null || true
 else
-    ui_print "  -> Preserving ROM's native DTB & DTBO (boot Image only)...";
+    ui_print "  -> Flashing kernel...";
     rm -f *-dtb $home/dtb *-dtbo.img $home/dtbo.img 2>/dev/null || true
 fi;
 
 # Verify Image exists
 [ -f "$home/Image" ] || abort "  ! Kernel Image not found in $home";
 
-# Interactive Volume Key Selector: Stock Clocks vs UV Battery Mode (8s timeout -> Stock)
+# Selecting between modes
 UV_MODE=0
 if command -v getevent >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
     ui_print " "
     ui_print "--------------------------------------"
-    ui_print "  Select Clock Profile (8s timeout):"
-    ui_print "  [Vol Up]   : Stock Clocks (Performance)"
-    ui_print "  [Vol Down] : UV Battery Mode (Downclocked)"
+    ui_print "  Select Clock Profile (5s timeout):"
+    ui_print "  [Vol Up]   : Default (Balanced)"
+    ui_print "  [Vol Down] : UV + Downclocked (Battery)"
     ui_print "--------------------------------------"
-    END_TIME=$(( $(date +%s) + 8 ))
+    END_TIME=$(( $(date +%s) + 5 ))
     KEY_CHOICE=""
     while [ "$(date +%s)" -lt "$END_TIME" ]; do
         EV_LINE="$(timeout 1 getevent -lqc 1 2>/dev/null || true)"
@@ -306,13 +306,13 @@ if command -v getevent >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; th
     done
     if [ "$KEY_CHOICE" = "DOWN" ]; then
         UV_MODE=1
-        ui_print "  -> Selected : UV Battery Mode (ignis_uv=1)"
+        ui_print "  -> Selected : UV Battery Mode"
     elif [ "$KEY_CHOICE" = "UP" ]; then
         UV_MODE=0
-        ui_print "  -> Selected : Stock Clocks (ignis_uv=0)"
+        ui_print "  -> Selected : Stock Clocks"
     else
         UV_MODE=0
-        ui_print "  -> Timeout  : Defaulting to Stock Clocks (ignis_uv=0)"
+        ui_print "  -> Auto-Selected : Default"
     fi
 fi
 
@@ -326,7 +326,7 @@ else
 fi;
 write_boot;
 
-# Post-boot tuning service for KernelSU/Magisk/APatch (runs safely after Android boots)
+# Post-boot tuning service for KernelSU/Magisk/APatch
 if [ -d /data/adb/service.d ]; then
     cat << 'EOF_POSTBOOT' > /data/adb/service.d/99-ignis-rei.sh
 #!/system/bin/sh
@@ -421,7 +421,6 @@ if [ "$BOOTMODE" = "true" ]; then
         chmod 666 /proc/fg_uid/* 2>/dev/null || true
         chmod 666 /proc/oplus_uc/* 2>/dev/null || true
         chmod 666 /sys/class/oplus_chg/*/* 2>/dev/null || true
-        pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
         settings put global hidden_api_policy 1 2>/dev/null || true
     fi
 fi
