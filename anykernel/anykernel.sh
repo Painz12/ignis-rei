@@ -286,9 +286,44 @@ fi;
 # Verify Image exists
 [ -f "$home/Image" ] || abort "  ! Kernel Image not found in $home";
 
+# Interactive Volume Key Selector: Stock Clocks vs UV Battery Mode (8s timeout -> Stock)
+UV_MODE=0
+if command -v getevent >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
+    ui_print " "
+    ui_print "--------------------------------------"
+    ui_print "  Select Clock Profile (8s timeout):"
+    ui_print "  [Vol Up]   : Stock Clocks (Performance)"
+    ui_print "  [Vol Down] : UV Battery Mode (Downclocked)"
+    ui_print "--------------------------------------"
+    END_TIME=$(( $(date +%s) + 8 ))
+    KEY_CHOICE=""
+    while [ "$(date +%s)" -lt "$END_TIME" ]; do
+        EV_LINE="$(timeout 1 getevent -lqc 1 2>/dev/null || true)"
+        case "$EV_LINE" in
+            *KEY_VOLUMEUP*DOWN*)   KEY_CHOICE="UP";   break ;;
+            *KEY_VOLUMEDOWN*DOWN*) KEY_CHOICE="DOWN"; break ;;
+        esac
+    done
+    if [ "$KEY_CHOICE" = "DOWN" ]; then
+        UV_MODE=1
+        ui_print "  -> Selected : UV Battery Mode (ignis_uv=1)"
+    elif [ "$KEY_CHOICE" = "UP" ]; then
+        UV_MODE=0
+        ui_print "  -> Selected : Stock Clocks (ignis_uv=0)"
+    else
+        UV_MODE=0
+        ui_print "  -> Timeout  : Defaulting to Stock Clocks (ignis_uv=0)"
+    fi
+fi
+
 dump_boot;
 patch_cmdline "e404_args" "e404_args=${rom_arg:-rom_aosp},dtbo_oem,dtb_def,batt_def";
-patch_cmdline "audit" "audit=0";
+patch_cmdline "audit" "";
+if [ "$UV_MODE" -eq 1 ]; then
+    patch_cmdline "ignis_uv" "ignis_uv=1";
+else
+    patch_cmdline "ignis_uv" "ignis_uv=0";
+fi;
 write_boot;
 
 # Post-boot tuning service for KernelSU/Magisk/APatch (runs safely after Android boots)

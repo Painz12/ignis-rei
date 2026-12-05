@@ -67,6 +67,24 @@ static LIST_HEAD(cpufreq_governor_list);
  */
 static struct cpufreq_driver *cpufreq_driver;
 static DEFINE_PER_CPU(struct cpufreq_policy *, cpufreq_cpu_data);
+
+bool ignis_uv_enabled __read_mostly = IS_ENABLED(CONFIG_IGNIS_UV_BATTERY);
+EXPORT_SYMBOL_GPL(ignis_uv_enabled);
+module_param_named(ignis_uv, ignis_uv_enabled, bool, 0644);
+
+static int __init ignis_uv_setup(char *str)
+{
+	bool val;
+
+	if (!str || kstrtobool(str, &val))
+		return 0;
+
+	ignis_uv_enabled = val;
+	pr_info("Ignis-Rei: UV Battery Mode %s via cmdline\n",
+		ignis_uv_enabled ? "ENABLED" : "DISABLED (Stock Clocks)");
+	return 1;
+}
+__setup("ignis_uv=", ignis_uv_setup);
 static DEFINE_RWLOCK(cpufreq_driver_lock);
 
 /* Flag to suspend/resume CPUFreq governors */
@@ -2268,17 +2286,17 @@ static int cpufreq_set_policy(struct cpufreq_policy *policy,
 	blocking_notifier_call_chain(&cpufreq_policy_notifier_list,
 			CPUFREQ_ADJUST, new_policy);
 
-#ifdef CONFIG_IGNIS_UV_BATTERY
-	if (policy->cpu < 4 && new_policy->max > 1708800)
-		new_policy->max = 1708800;
-	else if (policy->cpu >= 4 && policy->cpu < 7 && new_policy->max > 2016000)
-		new_policy->max = 2016000;
-	else if (policy->cpu >= 7 && new_policy->max > 2323200)
-		new_policy->max = 2323200;
+	if (unlikely(ignis_uv_enabled)) {
+		if (policy->cpu < 4 && new_policy->max > 1708800)
+			new_policy->max = 1708800;
+		else if (policy->cpu >= 4 && policy->cpu < 7 && new_policy->max > 2016000)
+			new_policy->max = 2016000;
+		else if (policy->cpu >= 7 && new_policy->max > 2323200)
+			new_policy->max = 2323200;
 
-	if (new_policy->min > new_policy->max)
-		new_policy->min = new_policy->max;
-#endif
+		if (new_policy->min > new_policy->max)
+			new_policy->min = new_policy->max;
+	}
 
 	/* adjust if necessary - hardware incompatibility */
 	blocking_notifier_call_chain(&cpufreq_policy_notifier_list,
