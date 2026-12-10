@@ -244,11 +244,33 @@ int __attribute__((weak)) dsi_display_get_disp_param(u64 *val)
 }
 ssize_t __attribute__((weak)) dsi_display_read_panel_info(struct drm_connector *connector, char *buf)
 {
-	return scnprintf(buf, PAGE_SIZE, "panel_name=l11r_38_08_0a_dsc_cmd\n");
+	return scnprintf(buf, PAGE_SIZE, "panel_name=mdss_dsi_l11r_38_08_0a_dsc_cmd\n");
 }
 ssize_t __attribute__((weak)) dsi_display_read_wp_info(struct drm_connector *connector, char *buf)
 {
 	return scnprintf(buf, PAGE_SIZE, "\n");
+}
+ssize_t __attribute__((weak)) dsi_display_read_dynamic_fps(struct drm_connector *connector, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "null\n");
+}
+int __attribute__((weak)) dsi_display_set_doze_brightness(struct drm_connector *connector, int doze_brightness)
+{
+	return 0;
+}
+ssize_t __attribute__((weak)) dsi_display_get_doze_brightness(struct drm_connector *connector, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "0\n");
+}
+int __attribute__((weak)) dsi_display_set_thermal_hbm_disabled(struct drm_connector *connector, bool thermal_hbm_disabled)
+{
+	return 0;
+}
+int __attribute__((weak)) dsi_display_get_thermal_hbm_disabled(struct drm_connector *connector, bool *thermal_hbm_disabled)
+{
+	if (thermal_hbm_disabled)
+		*thermal_hbm_disabled = false;
+	return 0;
 }
 
 static ssize_t disp_param_show(struct device *device,
@@ -257,7 +279,7 @@ static ssize_t disp_param_show(struct device *device,
 {
 	u64 val = 0;
 	dsi_display_get_disp_param(&val);
-	return snprintf(buf, PAGE_SIZE, "0x%llx\n", val);
+	return snprintf(buf, PAGE_SIZE, "0x%08X\n", (u32)val);
 }
 
 static ssize_t disp_param_store(struct device *device,
@@ -265,14 +287,21 @@ static ssize_t disp_param_store(struct device *device,
 				const char *buf, size_t count)
 {
 	struct drm_connector *connector = to_drm_connector(device);
-	unsigned long val;
+	char *input_copy, *input_dup = NULL;
+	u32 param;
 	int ret;
 
-	ret = kstrtoul(buf, 0, &val);
+	input_copy = kstrdup(buf, GFP_KERNEL);
+	if (!input_copy)
+		return -ENOMEM;
+	input_dup = input_copy;
+	input_copy = strim(input_copy);
+	ret = kstrtouint(input_copy, 16, &param);
+	kfree(input_dup);
 	if (ret)
-		return ret;
+		return -EAGAIN;
 
-	ret = dsi_display_set_disp_param(connector, (u32)val);
+	ret = dsi_display_set_disp_param(connector, param);
 	if (ret < 0)
 		return ret;
 
@@ -298,6 +327,75 @@ static ssize_t wp_info_show(struct device *device,
 }
 static DEVICE_ATTR_RO(wp_info);
 
+static ssize_t dynamic_fps_show(struct device *device,
+				struct device_attribute *attr,
+				char *buf)
+{
+	struct drm_connector *connector = to_drm_connector(device);
+	return dsi_display_read_dynamic_fps(connector, buf);
+}
+static DEVICE_ATTR_RO(dynamic_fps);
+
+static ssize_t doze_brightness_show(struct device *device,
+				    struct device_attribute *attr,
+				    char *buf)
+{
+	struct drm_connector *connector = to_drm_connector(device);
+	return dsi_display_get_doze_brightness(connector, buf);
+}
+
+static ssize_t doze_brightness_store(struct device *device,
+				     struct device_attribute *attr,
+				     const char *buf, size_t count)
+{
+	struct drm_connector *connector = to_drm_connector(device);
+	int doze_brightness;
+	int ret;
+
+	ret = kstrtoint(buf, 0, &doze_brightness);
+	if (ret)
+		return ret;
+
+	ret = dsi_display_set_doze_brightness(connector, doze_brightness);
+	return ret ? ret : count;
+}
+static DEVICE_ATTR_RW(doze_brightness);
+
+static ssize_t thermal_hbm_disabled_show(struct device *device,
+					 struct device_attribute *attr,
+					 char *buf)
+{
+	struct drm_connector *connector = to_drm_connector(device);
+	bool thermal_hbm_disabled = false;
+
+	dsi_display_get_thermal_hbm_disabled(connector, &thermal_hbm_disabled);
+	return snprintf(buf, PAGE_SIZE, "%d\n", thermal_hbm_disabled);
+}
+
+static ssize_t thermal_hbm_disabled_store(struct device *device,
+					  struct device_attribute *attr,
+					  const char *buf, size_t count)
+{
+	struct drm_connector *connector = to_drm_connector(device);
+	char *input_copy, *input_dup = NULL;
+	bool thermal_hbm_disabled;
+	int ret;
+
+	input_copy = kstrdup(buf, GFP_KERNEL);
+	if (!input_copy)
+		return -ENOMEM;
+	input_dup = input_copy;
+	input_copy = strim(input_copy);
+	ret = kstrtobool(input_copy, &thermal_hbm_disabled);
+	kfree(input_dup);
+	if (ret)
+		return -EAGAIN;
+
+	ret = dsi_display_set_thermal_hbm_disabled(connector, thermal_hbm_disabled);
+	return ret ? ret : count;
+}
+static DEVICE_ATTR_RW(thermal_hbm_disabled);
+
 
 static struct attribute *connector_dev_attrs[] = {
 	&dev_attr_status.attr,
@@ -307,6 +405,9 @@ static struct attribute *connector_dev_attrs[] = {
 	&dev_attr_disp_param.attr,
 	&dev_attr_panel_info.attr,
 	&dev_attr_wp_info.attr,
+	&dev_attr_dynamic_fps.attr,
+	&dev_attr_doze_brightness.attr,
+	&dev_attr_thermal_hbm_disabled.attr,
 	NULL
 };
 

@@ -35,7 +35,6 @@ static struct device *oplus_chg_common_dev;
 static struct device *oplus_chg_ac_dev;
 static struct device *oplus_chg_wireless_dev;
 static struct device *oplus_chg_gauge_dev;
-static struct kobject *oplus_display_kobj;
 
 static struct notifier_block psy_nb;
 static bool usb_attr_added = false;
@@ -1503,65 +1502,6 @@ static const struct attribute_group oplus_chg_gauge_group = {
 	.attrs = oplus_chg_gauge_attrs,
 };
 
-static ssize_t oplus_display_zero_show(struct kobject *kobj, struct kobj_attribute *attr, char *buf) {
-	return scnprintf(buf, PAGE_SIZE, "0\n");
-}
-static ssize_t oplus_display_one_show(struct kobject *kobj, struct kobj_attribute *attr, char *buf) {
-	return scnprintf(buf, PAGE_SIZE, "1\n");
-}
-static ssize_t oplus_display_serial_show(struct kobject *kobj, struct kobj_attribute *attr, char *buf) {
-	return scnprintf(buf, PAGE_SIZE, "0000000000\n");
-}
-static ssize_t oplus_display_max_brightness_show(struct kobject *kobj, struct kobj_attribute *attr, char *buf) {
-	return scnprintf(buf, PAGE_SIZE, "2047\n");
-}
-static ssize_t oplus_display_dummy_store(struct kobject *kobj, struct kobj_attribute *attr, const char *buf, size_t count) {
-	return count;
-}
-
-static struct kobj_attribute oplus_display_adfr_attr = __ATTR(adfr, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_dimlayer_bl_attr = __ATTR(dimlayer_bl_en, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_dimlayer_hbm_attr = __ATTR(dimlayer_hbm, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_hbm_attr = __ATTR(hbm, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_seed_attr = __ATTR(seed, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_sau_closebl_attr = __ATTR(sau_closebl_node, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_fppress_attr = __ATTR(oplus_notify_fppress, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_power_status_attr = __ATTR(power_status, 0664, oplus_display_one_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_serial_attr = __ATTR(panel_serial_number, 0444, oplus_display_serial_show, NULL);
-static struct kobj_attribute oplus_display_cabc_attr = __ATTR(cabc, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_esd_attr = __ATTR(esd, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_ffl_attr = __ATTR(ffl, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_dynamic_osc_attr = __ATTR(dynamic_osc_clock, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_aod_light_attr = __ATTR(aod_light_mode_set, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_panel_pwr_attr = __ATTR(panel_pwr, 0664, oplus_display_one_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_dsi_cmd_attr = __ATTR(dsi_cmd, 0664, oplus_display_zero_show, oplus_display_dummy_store);
-static struct kobj_attribute oplus_display_max_bright_attr = __ATTR(max_brightness, 0444, oplus_display_max_brightness_show, NULL);
-
-static struct attribute *oplus_display_attrs[] = {
-	&oplus_display_adfr_attr.attr,
-	&oplus_display_dimlayer_bl_attr.attr,
-	&oplus_display_dimlayer_hbm_attr.attr,
-	&oplus_display_hbm_attr.attr,
-	&oplus_display_seed_attr.attr,
-	&oplus_display_sau_closebl_attr.attr,
-	&oplus_display_fppress_attr.attr,
-	&oplus_display_power_status_attr.attr,
-	&oplus_display_serial_attr.attr,
-	&oplus_display_cabc_attr.attr,
-	&oplus_display_esd_attr.attr,
-	&oplus_display_ffl_attr.attr,
-	&oplus_display_dynamic_osc_attr.attr,
-	&oplus_display_aod_light_attr.attr,
-	&oplus_display_panel_pwr_attr.attr,
-	&oplus_display_dsi_cmd_attr.attr,
-	&oplus_display_max_bright_attr.attr,
-	NULL,
-};
-
-static const struct attribute_group oplus_display_group = {
-	.attrs = oplus_display_attrs,
-};
-
 static ssize_t usb_quick_charge_type_show(struct device *dev, struct device_attribute *attr, char *buf) {
 	return scnprintf(buf, PAGE_SIZE, "%u", get_quick_charge_type());
 }
@@ -1760,18 +1700,10 @@ static int __init oplus_stub_nodes_init(void) {
 		oplus_chg_gauge_dev = oplus_chg_create_dev("gauge", 5, &oplus_chg_gauge_group);
     }
 
-    /* Oplus Display private sysfs API (ColorOS 16/17 Luminous Rendering / SurfaceFlinger) */
-    oplus_display_kobj = kobject_create_and_add("oplus_display", kernel_kobj);
-    if (oplus_display_kobj) {
-        rc = sysfs_create_group(oplus_display_kobj, &oplus_display_group);
-        if (rc)
-            pr_warn("oplus_stub: failed to create oplus_display sysfs group: %d\n", rc);
-        else {
-            rc = sysfs_create_link(kernel_kobj, oplus_display_kobj, "oppo_display");
-            if (rc)
-                pr_debug("oplus_stub: oppo_display alias link failed: %d\n", rc);
-        }
-    }
+    /* Do NOT create dummy /sys/kernel/oplus_display or /sys/kernel/oppo_display:
+     * ColorOS 17 probes /sys/kernel/oplus_display when present, which conflicts
+     * with Xiaomi's mi_dsi_panel / panel0-backlight brightness control on munch.
+     */
 
 	psy_nb.notifier_call = psy_notifier_call;
 	rc = power_supply_reg_notifier(&psy_nb);
@@ -1817,12 +1749,6 @@ static void __exit oplus_stub_nodes_exit(void) {
 			device_remove_file(&batt_psy->dev, &dev_attr_batt_rm);
 			power_supply_put(batt_psy);
 		}
-	}
-
-	sysfs_remove_link(kernel_kobj, "oppo_display");
-	if (oplus_display_kobj) {
-		sysfs_remove_group(oplus_display_kobj, &oplus_display_group);
-		kobject_put(oplus_display_kobj);
 	}
 
 	if (oplus_chg_class && oplus_chg_gauge_dev) {

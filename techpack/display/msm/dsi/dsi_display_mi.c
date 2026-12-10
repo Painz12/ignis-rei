@@ -23,6 +23,7 @@
 #include <linux/device.h>
 #include <linux/init.h>
 #include <linux/uaccess.h>
+#include <linux/e404_attributes.h>
 
 #include "msm_drv.h"
 #include "sde_connector.h"
@@ -70,7 +71,7 @@ ssize_t dsi_display_read_wp_info(struct drm_connector *connector, char *buf)
 	return scnprintf(buf, PAGE_SIZE, "%s\n", oled_wp_info);
 }
 
-ssize_t dsi_display_read_panel_info(struct drm_connector *connector, char *buf)
+static struct dsi_display *dsi_display_from_connector(struct drm_connector *connector)
 {
 	struct dsi_display *display = NULL;
 	struct sde_connector *c_conn = NULL;
@@ -89,10 +90,86 @@ ssize_t dsi_display_read_panel_info(struct drm_connector *connector, char *buf)
 	if (!display && g_disp_lhbm)
 		display = (struct dsi_display *)g_disp_lhbm->d_display[MI_DISP_PRIMARY].display;
 
-	if (display && display->panel && display->panel->name)
-		return scnprintf(buf, PAGE_SIZE, "panel_name=%s\n", display->panel->name);
+	return display;
+}
 
-	return scnprintf(buf, PAGE_SIZE, "panel_name=l11r_38_08_0a_dsc_cmd\n");
+ssize_t dsi_display_read_panel_info(struct drm_connector *connector, char *buf)
+{
+	struct dsi_display *display = dsi_display_from_connector(connector);
+	char *pname = NULL;
+
+	if (display && display->name) {
+		pname = strrchr(display->name, ',');
+		if (pname && *(pname + 1))
+			return scnprintf(buf, PAGE_SIZE, "panel_name=%s\n", pname + 1);
+		return scnprintf(buf, PAGE_SIZE, "panel_name=%s\n", display->name);
+	}
+
+	return scnprintf(buf, PAGE_SIZE, "panel_name=mdss_dsi_l11r_38_08_0a_dsc_cmd\n");
+}
+
+ssize_t dsi_display_read_dynamic_fps(struct drm_connector *connector, char *buf)
+{
+	struct dsi_display *display = dsi_display_from_connector(connector);
+	struct dsi_display_mode *cur_mode = NULL;
+	ssize_t ret;
+
+	if (!display || !display->panel)
+		return -EINVAL;
+
+	mutex_lock(&display->display_lock);
+	cur_mode = display->panel->cur_mode;
+	if (cur_mode)
+		ret = scnprintf(buf, PAGE_SIZE, "%d\n", cur_mode->timing.refresh_rate);
+	else
+		ret = scnprintf(buf, PAGE_SIZE, "null\n");
+	mutex_unlock(&display->display_lock);
+
+	return ret;
+}
+
+int dsi_display_set_doze_brightness(struct drm_connector *connector, int doze_brightness)
+{
+	struct dsi_display *display = dsi_display_from_connector(connector);
+
+	if (!display || !display->panel)
+		return -EINVAL;
+
+	return dsi_panel_set_doze_brightness(display->panel, doze_brightness, true);
+}
+
+ssize_t dsi_display_get_doze_brightness(struct drm_connector *connector, char *buf)
+{
+	struct dsi_display *display = dsi_display_from_connector(connector);
+
+	if (!display || !display->panel)
+		return -EINVAL;
+
+	return scnprintf(buf, PAGE_SIZE, "%u\n", display->panel->mi_cfg.doze_brightness_state);
+}
+
+int dsi_display_set_thermal_hbm_disabled(struct drm_connector *connector, bool thermal_hbm_disabled)
+{
+	struct dsi_display *display = dsi_display_from_connector(connector);
+
+	if (!display || !display->panel)
+		return -EINVAL;
+
+	mutex_lock(&display->panel->panel_lock);
+	display->panel->mi_cfg.thermal_hbm_disabled = thermal_hbm_disabled;
+	mutex_unlock(&display->panel->panel_lock);
+	return 0;
+}
+
+int dsi_display_get_thermal_hbm_disabled(struct drm_connector *connector, bool *thermal_hbm_disabled)
+{
+	struct dsi_display *display = dsi_display_from_connector(connector);
+
+	if (!display || !display->panel || !thermal_hbm_disabled)
+		return -EINVAL;
+
+	*thermal_hbm_disabled = display->panel->mi_cfg.thermal_hbm_disabled;
+	return 0;
 }
 
 int dsi_display_set_disp_param(struct drm_connector *connector,
@@ -197,6 +274,12 @@ static int __init mi_disp_dev_init(void)
 {
 	int ret;
 	struct device *dev;
+
+	/* Only expose /dev/mi_display stub on MIUI/HyperOS (rom_oem);
+	 * OPlus ports (rom_port) and AOSP (rom_aosp) use standard panel0-backlight + card0-DSI-1.
+	 */
+	if (early_rom_type != 2)
+		return 0;
 
 	ret = alloc_chrdev_region(&mi_disp_dev, 0, 2, "mi_display");
 	if (ret < 0) {

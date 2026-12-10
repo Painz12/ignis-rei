@@ -351,9 +351,8 @@ sysctl -w vm.min_free_kbytes=32768 2>/dev/null || true
 sysctl -w vm.stat_interval=10 2>/dev/null || true
 sysctl -w vm.dirty_writeback_centisecs=1500 2>/dev/null || true
 [ -f /sys/module/lpm_levels/parameters/sleep_disabled ] && echo N > /sys/module/lpm_levels/parameters/sleep_disabled 2>/dev/null || true
-chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null || true
 chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null || true
-chmod 666 /dev/mi_display/* 2>/dev/null || true
+[ -d /dev/mi_display ] && chmod 666 /dev/mi_display/* 2>/dev/null || true
 EOF_POSTBOOT
     if [ "$IS_OPLUS" -eq 1 ]; then
         cat << 'EOF_OPLUS' >> /data/adb/service.d/99-ignis-rei.sh
@@ -374,7 +373,6 @@ chmod 666 /proc/devinfo/lcd* 2>/dev/null || true
 chmod 666 /proc/fg_uid/* 2>/dev/null || true
 chmod 666 /proc/oplus_uc/* 2>/dev/null || true
 chmod 666 /sys/class/oplus_chg/*/* 2>/dev/null || true
-pm disable com.oplus.audio.dolbyservice 2>/dev/null || true
 settings put global hidden_api_policy 1 2>/dev/null || true
 EOF_OPLUS
     fi
@@ -400,9 +398,8 @@ if [ "$BOOTMODE" = "true" ]; then
     sysctl -w vm.stat_interval=10 2>/dev/null || true
     sysctl -w vm.dirty_writeback_centisecs=1500 2>/dev/null || true
     [ -f /sys/module/lpm_levels/parameters/sleep_disabled ] && echo N > /sys/module/lpm_levels/parameters/sleep_disabled 2>/dev/null || true
-    chmod 666 /sys/class/backlight/panel0-backlight/* 2>/dev/null || true
     chmod 666 /sys/class/drm/card0-DSI-1/* 2>/dev/null || true
-    chmod 666 /dev/mi_display/* 2>/dev/null || true
+    [ -d /dev/mi_display ] && chmod 666 /dev/mi_display/* 2>/dev/null || true
     if [ "$IS_OPLUS" -eq 1 ]; then
         chmod 644 /proc/oplusVersion/* 2>/dev/null || true
         chmod 644 /proc/oplus_charger/* 2>/dev/null || true

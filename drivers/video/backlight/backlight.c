@@ -178,22 +178,19 @@ int backlight_device_set_brightness(struct backlight_device *bd,
 
 	mutex_lock(&bd->ops_lock);
 	if (bd->ops) {
-		if (bd->props.max_brightness > 0 && brightness > bd->props.max_brightness) {
-			if (brightness <= 4095)
-				brightness = (brightness * bd->props.max_brightness) / 4095;
-			else
-				brightness = bd->props.max_brightness;
+		if (brightness > bd->props.max_brightness)
+			rc = -EINVAL;
+		else {
+			if ((!bd->use_count && brightness) || (bd->use_count && !brightness)) {
+				if (!bd->use_count)
+					bd->use_count++;
+				else
+					bd->use_count--;
+			}
+			pr_debug("set brightness to %lu\n", brightness);
+			bd->props.brightness = brightness;
+			rc = backlight_update_status(bd);
 		}
-
-		if ((!bd->use_count && brightness) || (bd->use_count && !brightness)) {
-			if (!bd->use_count)
-				bd->use_count++;
-			else
-				bd->use_count--;
-		}
-		pr_debug("set brightness to %lu\n", brightness);
-		bd->props.brightness = brightness;
-		rc = backlight_update_status(bd);
 	}
 	mutex_unlock(&bd->ops_lock);
 
@@ -215,10 +212,6 @@ static ssize_t brightness_store(struct device *dev,
 		return rc;
 
 	bd->usr_brightness_req = brightness;
-	bd->props.brightness_clone = brightness;
-	bd->props.brightness_clone_backup = brightness;
-	sysfs_notify(&bd->dev.kobj, NULL, "brightness_clone");
-
 	rc = backlight_device_set_brightness(bd, brightness);
 
 	return rc ? rc : count;
@@ -230,7 +223,7 @@ static ssize_t brightness_clone_show(struct device *dev,
 {
 	struct backlight_device *bd = to_backlight_device(dev);
 
-	return sprintf(buf, "%d\n", bd->props.brightness_clone);
+	return snprintf(buf, PAGE_SIZE, "%d\n", bd->props.brightness_clone);
 }
 
 static ssize_t brightness_clone_store(struct device *dev,
@@ -239,6 +232,7 @@ static ssize_t brightness_clone_store(struct device *dev,
 	int rc;
 	struct backlight_device *bd = to_backlight_device(dev);
 	unsigned long brightness;
+	char *envp[2];
 
 	rc = kstrtoul(buf, 0, &brightness);
 	if (rc)
@@ -246,9 +240,11 @@ static ssize_t brightness_clone_store(struct device *dev,
 
 	bd->props.brightness_clone_backup = brightness;
 	bd->props.brightness_clone = brightness;
-	sysfs_notify(&bd->dev.kobj, NULL, "brightness_clone");
 
-	backlight_device_set_brightness(bd, brightness);
+	envp[0] = "SOURCE=sysfs";
+	envp[1] = NULL;
+	kobject_uevent_env(&bd->dev.kobj, KOBJ_CHANGE, envp);
+	sysfs_notify(&bd->dev.kobj, NULL, "brightness_clone");
 
 	return count;
 }
