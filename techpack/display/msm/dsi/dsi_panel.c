@@ -18,7 +18,9 @@
 
 #include "dsi_display.h"
 #include "sde_dbg.h"
-#include "dsi_mi_feature.h"
+#ifdef CONFIG_E404_ATTRIBUTES
+#include <linux/e404_attributes.h>
+#endif
 
 /**
  * topology is currently defined by a set of following 3 values:
@@ -2052,26 +2054,52 @@ static int dsi_panel_parse_phy_props(struct dsi_panel *panel)
 	struct dsi_parser_utils *utils = &panel->utils;
 	const char *name = panel->name;
 
-	rc = utils->read_u32(utils->data,
-		  "qcom,mdss-pan-physical-width-dimension", &val);
-	if (rc) {
-		DSI_DEBUG("[%s] Physical panel width is not defined\n", name);
-		props->panel_width_mm = 0;
-		rc = 0;
+#ifdef CONFIG_E404_ATTRIBUTES
+	if (early_rom_type == 2 || early_oplus_port) {
+#ifdef CONFIG_BOARD_PIPA
+		props->panel_width_mm = e404_data.panel_oem_width_pipa;
+		props->panel_height_mm = e404_data.panel_oem_height_pipa;
+#else
+		props->panel_width_mm = e404_data.panel_oem_width;
+		props->panel_height_mm = e404_data.panel_oem_height;
+#endif
+		pr_info("E404: Overriding panel dimensions for OEM/Port (%ux%u)\n",
+			props->panel_width_mm, props->panel_height_mm);
+	} else if (early_rom_type == 1) {
+#ifdef CONFIG_BOARD_PIPA
+		props->panel_width_mm = e404_data.panel_width_pipa;
+		props->panel_height_mm = e404_data.panel_height_pipa;
+#else
+		props->panel_width_mm = e404_data.panel_width;
+		props->panel_height_mm = e404_data.panel_height;
+#endif
+		pr_info("E404: Overriding panel dimensions for AOSP (%ux%u)\n",
+			props->panel_width_mm, props->panel_height_mm);
 	} else {
-		props->panel_width_mm = val;
-	}
+#endif
+		rc = utils->read_u32(utils->data,
+			  "qcom,mdss-pan-physical-width-dimension", &val);
+		if (rc) {
+			DSI_DEBUG("[%s] Physical panel width is not defined\n", name);
+			props->panel_width_mm = 0;
+			rc = 0;
+		} else {
+			props->panel_width_mm = val;
+		}
 
-	rc = utils->read_u32(utils->data,
-				  "qcom,mdss-pan-physical-height-dimension",
-				  &val);
-	if (rc) {
-		DSI_DEBUG("[%s] Physical panel height is not defined\n", name);
-		props->panel_height_mm = 0;
-		rc = 0;
-	} else {
-		props->panel_height_mm = val;
+		rc = utils->read_u32(utils->data,
+					  "qcom,mdss-pan-physical-height-dimension",
+					  &val);
+		if (rc) {
+			DSI_DEBUG("[%s] Physical panel height is not defined\n", name);
+			props->panel_height_mm = 0;
+			rc = 0;
+		} else {
+			props->panel_height_mm = val;
+		}
+#ifdef CONFIG_E404_ATTRIBUTES
 	}
+#endif
 
 	str = utils->get_property(utils->data,
 			"qcom,mdss-dsi-panel-orientation", NULL);

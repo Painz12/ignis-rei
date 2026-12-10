@@ -252,17 +252,20 @@ fi;
 ui_print "--------------------------------------";
 if [ "$IS_OPLUS" -eq 1 ]; then
     rom_arg="rom_oem";
+    dtbo_arg="dtbo_oem";
     ui_print "  -> ROM Detected : ${ROM_TYPE:-ColorOS / OxygenOS Port}";
     [ -n "$ROM_DETAIL" ] && ui_print "  -> Details      : $ROM_DETAIL";
     ui_print "  -> Mode         : Universal OPlus Port Mode (rom_oem + ignis_oplus=1)";
     ui_print "  -> Stub Drivers : OPlus Charging, Batt & Daemons Active";
 elif [ "$IS_MIUI" -eq 1 ]; then
     rom_arg="rom_oem";
+    dtbo_arg="dtbo_oem";
     ui_print "  -> ROM Detected : ${ROM_TYPE:-Xiaomi MIUI / HyperOS}";
     [ -n "$ROM_DETAIL" ] && ui_print "  -> Details      : $ROM_DETAIL";
     ui_print "  -> Mode         : Stock Mode (rom_oem)";
 else
     rom_arg="rom_aosp";
+    dtbo_arg="dtbo_def";
     ui_print "  -> ROM Detected : ${ROM_TYPE:-AOSP / Custom ROM}";
     ui_print "  -> Mode         : AOSP Mode (rom_aosp)";
 fi;
@@ -319,7 +322,7 @@ fi
 dump_boot;
 patch_cmdline "cgroup_disable=pressure" "";
 patch_cmdline "rcu_nocbs" "";
-patch_cmdline "e404_args" "e404_args=${rom_arg:-rom_aosp},dtbo_oem,dtb_def,batt_def";
+patch_cmdline "e404_args" "e404_args=${rom_arg:-rom_aosp},${dtbo_arg:-dtbo_def},dtb_def,batt_def";
 if [ "$IS_OPLUS" -eq 1 ]; then
     patch_cmdline "ignis_oplus" "ignis_oplus=1";
 else
