@@ -157,7 +157,7 @@ static int __init oplus_hans_init(void)
 {
 	int ret;
 
-	if (early_rom_type != 3)
+	if (!early_oplus_port)
 		return 0;
 	ret = genl_register_family(&hans_genl_family);
 

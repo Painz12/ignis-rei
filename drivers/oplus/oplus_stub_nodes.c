@@ -108,6 +108,20 @@ static bool is_charger_online(void) {
 	return online;
 }
 
+static bool is_pc_port_online(void) {
+	struct power_supply *psy;
+	union power_supply_propval val = { 0 };
+	bool online = false;
+
+	psy = power_supply_get_by_name("pc_port");
+	if (psy) {
+		if (!power_supply_get_property(psy, POWER_SUPPLY_PROP_ONLINE, &val) && val.intval > 0)
+			online = true;
+		power_supply_put(psy);
+	}
+	return online;
+}
+
 static int get_usb_type(void) {
 	struct power_supply *psy;
 	union power_supply_propval val = { 0 };
@@ -115,6 +129,9 @@ static int get_usb_type(void) {
 
 	if (!is_charger_online())
 		return POWER_SUPPLY_USB_TYPE_UNKNOWN;
+
+	if (is_pc_port_online())
+		return POWER_SUPPLY_USB_TYPE_SDP;
 
 	psy = power_supply_get_by_name("usb");
 	if (psy) {
@@ -162,6 +179,9 @@ static int get_adapter_power_w(void) {
 
 	if (!is_charger_online())
 		return 0;
+
+	if (is_pc_port_online())
+		return 5;
 
 	psy = power_supply_get_by_name("usb");
 	if (psy) {
@@ -320,6 +340,19 @@ static const struct file_operations dummy_sink_fops = {
     .write = dummy_sink_write,
     .unlocked_ioctl = dummy_sink_ioctl,
     .compat_ioctl = dummy_sink_ioctl,
+    .llseek = generic_file_llseek,
+};
+
+static const struct file_operations dummy_zero_ro_fops = {
+    .read = dummy_zero_read,
+    .llseek = generic_file_llseek,
+};
+
+static ssize_t task_cpustats_read(struct file *file, char __user *buf, size_t count, loff_t *ppos) {
+    return 0;
+}
+static const struct file_operations task_cpustats_fops = {
+    .read = task_cpustats_read,
     .llseek = generic_file_llseek,
 };
 
@@ -1283,7 +1316,7 @@ static ssize_t vbat_pwr_show(struct device *dev, struct device_attribute *attr, 
 static DEVICE_ATTR_RO(vbat_pwr);
 
 static ssize_t plc_show(struct device *dev, struct device_attribute *attr, char *buf) {
-	return scnprintf(buf, PAGE_SIZE, "0\n");
+	return scnprintf(buf, PAGE_SIZE, "status=0\n");
 }
 static DEVICE_ATTR_RO(plc);
 
@@ -1473,9 +1506,15 @@ static ssize_t wireless_power_show(struct device *dev, struct device_attribute *
 }
 static DEVICE_ATTR_RO(wireless_power);
 
+static ssize_t max_w_power_show(struct device *dev, struct device_attribute *attr, char *buf) {
+	return scnprintf(buf, PAGE_SIZE, "0\n");
+}
+static DEVICE_ATTR_RO(max_w_power);
+
 static struct attribute *oplus_chg_wireless_attrs[] = {
 	&dev_attr_wireless_online.attr,
 	&dev_attr_wireless_power.attr,
+	&dev_attr_max_w_power.attr,
 	NULL,
 };
 static const struct attribute_group oplus_chg_wireless_group = {
@@ -1594,7 +1633,7 @@ static int __init oplus_stub_nodes_init(void) {
     struct proc_dir_entry *charger_dir, *oplus_hans, *proc_theia;
     int rc;
 
-    if (early_rom_type != 3)
+    if (!early_oplus_port)
         return 0;
 
     set_proc_owner(proc_create("bootprof", 0666, NULL, &dummy_sink_fops));
@@ -1604,6 +1643,15 @@ static int __init oplus_stub_nodes_init(void) {
     set_proc_owner(proc_create("theiaPwkReport", 0666, NULL, &dummy_sink_fops));
     set_proc_owner(proc_create("shutdown_detect", 0666, NULL, &dummy_sink_fops));
     set_proc_owner(proc_create("pwkMonitorParam", 0666, NULL, &dummy_sink_fops));
+    set_proc_owner(proc_create("task_cpustats", 0444, NULL, &task_cpustats_fops));
+
+    {
+        struct proc_dir_entry *proc_wireless = proc_mkdir("wireless", NULL);
+        if (proc_wireless) {
+            set_proc_owner(proc_wireless);
+            set_proc_owner(proc_create("enable_tx", 0444, proc_wireless, &dummy_zero_ro_fops));
+        }
+    }
 
     /* Register real horae shell thermal zones backed by munch thermistors */
     shell_tz_front = thermal_zone_device_register("shell_front", 0, 0,

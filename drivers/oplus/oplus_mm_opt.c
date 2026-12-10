@@ -148,7 +148,7 @@ void oplus_record_sigkill(struct task_struct *target,
 	unsigned long flags;
 	struct sigkill_entry *e;
 
-	if (early_rom_type != 3 || !target)
+	if (!early_oplus_port || !target)
 		return;
 
 	spin_lock_irqsave(&sigkill_ring_lock, flags);
@@ -485,7 +485,7 @@ static int __init oplus_mm_opt_init(void)
 	struct proc_dir_entry *dir_mem;
 	int rc;
 
-	if (early_rom_type != 3)
+	if (!early_oplus_port)
 		return 0;
 
 	/* /proc/oplus_mem/ */

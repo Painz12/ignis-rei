@@ -241,6 +241,11 @@ QDF_STATUS hdd_update_mac_config(struct hdd_context *hdd_ctx)
 
 	memset(mac_table, 0, sizeof(mac_table));
 	status = request_firmware(&fw, WLAN_MAC_FILE, hdd_ctx->parent_dev);
+#ifdef WLAN_MAC_FILE_DEFAULT
+	if (status)
+		status = request_firmware(&fw, WLAN_MAC_FILE_DEFAULT,
+					  hdd_ctx->parent_dev);
+#endif
 	if (status) {
 		/*
 		 * request_firmware "fails" if the file is not found, which is a

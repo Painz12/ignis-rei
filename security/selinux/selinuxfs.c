@@ -131,7 +131,7 @@ static ssize_t sel_read_enforce(struct file *filp, char __user *buf,
 	ssize_t length;
 
 #if defined(CONFIG_E404_OPLUS) || defined(CONFIG_OPLUS_PORT)
-	if (early_rom_type == 3) {
+	if (early_oplus_port) {
 		bool hide = false;
 
 		if (current->cred->uid.val >= 10000)
@@ -178,7 +178,7 @@ static ssize_t sel_write_enforce(struct file *file, const char __user *buf,
 		goto out;
 
 #if defined(CONFIG_E404_OPLUS) || defined(CONFIG_OPLUS_PORT)
-	if (early_rom_type == 3)
+	if (early_oplus_port)
 		new_value = 0;
 	else
 		new_value = !!new_value;

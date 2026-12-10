@@ -5689,9 +5689,10 @@ int smblib_get_usb_online(struct smb_charger *chg,
 	if (!val->intval)
 		goto exit;
 
-	if (((chg->typec_mode == POWER_SUPPLY_TYPEC_SOURCE_DEFAULT) ||
+	if (chg->usb_host_configured ||
+		(((chg->typec_mode == POWER_SUPPLY_TYPEC_SOURCE_DEFAULT) ||
 		(chg->connector_type == POWER_SUPPLY_CONNECTOR_MICRO_USB))
-		&& (chg->real_charger_type == POWER_SUPPLY_TYPE_USB))
+		&& (chg->real_charger_type == POWER_SUPPLY_TYPE_USB)))
 		val->intval = 0;
 	else
 		val->intval = 1;
@@ -8537,6 +8538,7 @@ void smblib_usb_plugin_locked(struct smb_charger *chg)
 			chg->qc2_unsupported = false;
 			rc = smblib_usb_pd_adapter_allowance_override(chg, FORCE_NULL);
 		}
+		chg->usb_host_configured = false;
 		chg->recheck_charger = false;
 		chg->precheck_charger_type = POWER_SUPPLY_TYPE_UNKNOWN;
 
@@ -8563,6 +8565,8 @@ void smblib_usb_plugin_locked(struct smb_charger *chg)
 						!chg->vbus_rising, 0);
 
 	power_supply_changed(chg->usb_psy);
+	if (chg->usb_port_psy)
+		power_supply_changed(chg->usb_port_psy);
 	smblib_dbg(chg, PR_OEM, "IRQ: usbin-plugin %s\n",
 					chg->vbus_rising ? "attached" : "detached");
 }
@@ -9728,6 +9732,10 @@ static void typec_src_removal(struct smb_charger *chg)
 	if (rc < 0)
 		dev_err(chg->dev,
 			"Couldn't disable secondary charger rc=%d\n", rc);
+
+	chg->usb_host_configured = false;
+	if (chg->usb_port_psy)
+		power_supply_changed(chg->usb_port_psy);
 
 	/* Reset QC3.5 Flag and power limit*/
 	chg->qc3p5_authenticated = false;

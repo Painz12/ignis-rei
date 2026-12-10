@@ -251,10 +251,10 @@ fi;
 
 ui_print "--------------------------------------";
 if [ "$IS_OPLUS" -eq 1 ]; then
-    rom_arg="rom_port";
+    rom_arg="rom_oem";
     ui_print "  -> ROM Detected : ${ROM_TYPE:-ColorOS / OxygenOS Port}";
     [ -n "$ROM_DETAIL" ] && ui_print "  -> Details      : $ROM_DETAIL";
-    ui_print "  -> Mode         : Universal OPlus Port Mode (rom_port)";
+    ui_print "  -> Mode         : Universal OPlus Port Mode (rom_oem + ignis_oplus=1)";
     ui_print "  -> Stub Drivers : OPlus Charging, Batt & Daemons Active";
 elif [ "$IS_MIUI" -eq 1 ]; then
     rom_arg="rom_oem";
@@ -317,7 +317,14 @@ if command -v getevent >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; th
 fi
 
 dump_boot;
+patch_cmdline "cgroup_disable=pressure" "";
+patch_cmdline "rcu_nocbs" "";
 patch_cmdline "e404_args" "e404_args=${rom_arg:-rom_aosp},dtbo_oem,dtb_def,batt_def";
+if [ "$IS_OPLUS" -eq 1 ]; then
+    patch_cmdline "ignis_oplus" "ignis_oplus=1";
+else
+    patch_cmdline "ignis_oplus" "";
+fi;
 patch_cmdline "audit" "";
 if [ "$UV_MODE" -eq 1 ]; then
     patch_cmdline "ignis_uv" "ignis_uv=1";

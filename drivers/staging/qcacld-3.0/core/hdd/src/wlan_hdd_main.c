@@ -11850,12 +11850,20 @@ struct hdd_context *hdd_context_create(struct device *dev)
 	}
 
 	status = cfg_parse(WLAN_INI_FILE);
+	if (!QDF_IS_STATUS_ERROR(status))
+		goto cfg_exit;
+
+#ifdef WLAN_INI_FILE_DEFAULT
+	status = cfg_parse(WLAN_INI_FILE_DEFAULT);
+#endif
 	if (QDF_IS_STATUS_ERROR(status)) {
 		hdd_err("Failed to parse cfg %s; status:%d\n",
 			WLAN_INI_FILE, status);
 		ret = qdf_status_to_os_return(status);
 		goto err_free_config;
 	}
+
+cfg_exit:
 
 	ret = hdd_objmgr_create_and_store_psoc(hdd_ctx, DEFAULT_PSOC_ID);
 	if (ret) {

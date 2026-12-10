@@ -777,7 +777,7 @@ static const struct file_operations slpi_sleepmon_compact_fops = {
 
 static int __init subsys_sleepmon_init(void)
 {
-	if (early_rom_type != 3)
+	if (!early_oplus_port)
 		return 0;
 	subsys_proc = proc_mkdir("subsys_sleepmon", NULL);
 

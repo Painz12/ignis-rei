@@ -12,6 +12,7 @@ int early_rom_type = 2;
 #else
 int early_rom_type = 1;
 #endif
+int early_oplus_port = 0;
 #ifdef CONFIG_E404_MIUI
 int early_dtbo_type = 2;
 #else
@@ -63,8 +64,10 @@ static int __init parse_e404_args(char *str)
             early_effcpu = 1;
         else if (strcmp(arg, "dtb_def") == 0)
             early_effcpu = 0;
-        else if (strcmp(arg, "rom_port") == 0)
-            early_rom_type = 3;
+        else if (strcmp(arg, "rom_port") == 0) {
+            early_rom_type = 2;
+            early_oplus_port = 1;
+        }
         else if (strcmp(arg, "rom_oem") == 0)
             early_rom_type = 2;
         else if (strcmp(arg, "rom_aosp") == 0)
@@ -91,6 +94,16 @@ static int __init parse_e404_args(char *str)
     return 0;
 }
 early_param("e404_args", parse_e404_args);
+
+static int __init parse_ignis_oplus(char *str)
+{
+    if (str && (strcmp(str, "1") == 0 || strcmp(str, "y") == 0 || strcmp(str, "true") == 0))
+        early_oplus_port = 1;
+    else
+        early_oplus_port = 0;
+    return 0;
+}
+early_param("ignis_oplus", parse_ignis_oplus);
 
 bool e404_comm_blocked(const char *comm)
 {

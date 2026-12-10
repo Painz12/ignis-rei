@@ -1441,6 +1441,10 @@ err_comp_cleanup:
 	return ret;
 }
 
+#ifdef CONFIG_QPNP_SMB5_MUNCH
+extern void smblib_munch_set_usb_host_configured(bool configured);
+#endif
+
 static int smblib_canncel_recheck(void)
 {
 	union power_supply_propval pval = {0};
@@ -1501,6 +1505,9 @@ static void android_work(struct work_struct *data)
 		pr_info("%s: sent uevent %s\n", __func__, configured[0]);
 		uevent_sent = true;
 		smblib_canncel_recheck();
+#ifdef CONFIG_QPNP_SMB5_MUNCH
+		smblib_munch_set_usb_host_configured(true);
+#endif
 	}
 
 	if (status[2]) {

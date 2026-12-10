@@ -840,6 +840,7 @@ struct smb_charger {
 	bool			qc2_unsupported;
 	bool			no_raise_vbus_status;
 	bool			vbus_rising;
+	bool			usb_host_configured;
 	bool			fake_plug_out;
 	bool			cp_to_sw_status;
 

@@ -245,7 +245,7 @@ static int __init oplus_ipv6_rto_init(void)
 {
 	int ret = 0;
 
-	if (early_rom_type != 3)
+	if (!early_oplus_port)
 		return 0;
 
 	//Disable this feature default.

@@ -196,7 +196,7 @@ extern bool oplus_check_socket_in_blacklist(int is_input, struct socket *sock) {
 	uid_t uid = 0;
 	struct timespec now_ts;
 
-	if (early_rom_type != 3 || blacklist_len <= 0)
+	if (!early_oplus_port || blacklist_len <= 0)
 		return false;
 
 	if (sock && sock->sk && (sock->sk->sk_family == 2 || sock->sk->sk_family == 10)){
@@ -979,7 +979,7 @@ static void nwpower_netlink_exit(void) {
 
 static int __init nwpower_init(void) {
 	int ret = 0;
-	if (early_rom_type != 3)
+	if (!early_oplus_port)
 		return 0;
 	ret = nwpower_netlink_init();
 	if (ret < 0) {

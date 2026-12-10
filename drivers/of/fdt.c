@@ -1213,7 +1213,7 @@ int __init early_init_dt_scan_chosen(unsigned long node, const char *uname,
 		p = of_get_flat_dt_prop(node, "bootargs", &l);
 
 	if (p != NULL && l > 0) {
-		if (concat_cmdline) {
+		if (concat_cmdline && cmdline[0]) {
 			int cmdline_len;
 			int copy_len;
 			strlcat(cmdline, " ", COMMAND_LINE_SIZE);
@@ -1226,6 +1226,19 @@ int __init early_init_dt_scan_chosen(unsigned long node, const char *uname,
 			strlcpy(cmdline, p, min((int)l, COMMAND_LINE_SIZE));
 		}
 	}
+
+#ifdef CONFIG_PSI
+	/* Strip legacy DTB cgroup_disable=pressure so Android 17 lmkd gets cgroup PSI */
+	{
+		char *pos;
+		while ((pos = strstr(cmdline, "cgroup_disable=pressure")) != NULL) {
+			char *end = pos + strlen("cgroup_disable=pressure");
+			if (*end == ' ')
+				end++;
+			memmove(pos, end, strlen(end) + 1);
+		}
+	}
+#endif
 
 	pr_debug("Command line is: %s\n", (char*)data);
 

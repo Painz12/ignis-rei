@@ -275,10 +275,10 @@ static int __init mi_disp_dev_init(void)
 	int ret;
 	struct device *dev;
 
-	/* Only expose /dev/mi_display stub on MIUI/HyperOS (rom_oem);
-	 * OPlus ports (rom_port) and AOSP (rom_aosp) use standard panel0-backlight + card0-DSI-1.
+	/* Only expose /dev/mi_display stub on MIUI/HyperOS (rom_oem without ignis_oplus);
+	 * OPlus ports and AOSP use standard panel0-backlight + card0-DSI-1.
 	 */
-	if (early_rom_type != 2)
+	if (early_rom_type != 2 || early_oplus_port)
 		return 0;
 
 	ret = alloc_chrdev_region(&mi_disp_dev, 0, 2, "mi_display");

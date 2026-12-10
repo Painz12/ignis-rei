@@ -715,7 +715,7 @@ static int __init wakelock_printk_function_init(void)
 }
 
 static int __init wakelock_profile_init(void) {
-	if (early_rom_type != 3)
+	if (!early_oplus_port)
 		return 0;
 	get_platform();
 	wakelock_statistics_function_init();

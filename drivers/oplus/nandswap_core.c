@@ -1530,7 +1530,7 @@ static void nandswap_stop(void)
 
 static int __init nandswap_init(void)
 {
-	if (early_rom_type != 3)
+	if (!early_oplus_port)
 		return 0;
 	//TODO: priority tuning for nswapoutd/nswapind
 	//struct sched_param param = { .sched_priority = MAX_USER_RT_PRIO -1 };

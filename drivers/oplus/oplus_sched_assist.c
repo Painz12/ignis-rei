@@ -669,7 +669,7 @@ static int __init oplus_sched_assist_init(void)
 	struct proc_dir_entry *dir_fbg, *dir_binder, *dir_fg, *dir_uc;
 	struct proc_dir_entry *dir_game, *dir_fsync;
 
-	if (early_rom_type != 3)
+	if (!early_oplus_port)
 		return 0;
 
 	/* /proc/fg_uid/fg_uids */

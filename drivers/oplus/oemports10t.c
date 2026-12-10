@@ -15,7 +15,7 @@ static struct proc_dir_entry *oem_link_file;
 
 static int __init oemports10t_init(void)
 {
-	if (early_rom_type != 3)
+	if (!early_oplus_port)
 		return 0;
 	oem_link_dir = proc_mkdir(LINK_DIR, NULL);
 	if (!oem_link_dir) {

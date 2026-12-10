@@ -231,6 +231,24 @@ struct smb5 {
 };
 
 static struct smb_charger *__smbchg;
+static struct smb_charger *__smbchg_usb;
+
+void smblib_munch_set_usb_host_configured(bool configured)
+{
+	struct smb_charger *chg = __smbchg_usb;
+
+	if (!chg)
+		return;
+	if (chg->usb_host_configured == configured)
+		return;
+
+	chg->usb_host_configured = configured;
+	if (chg->usb_psy)
+		power_supply_changed(chg->usb_psy);
+	if (chg->usb_port_psy)
+		power_supply_changed(chg->usb_port_psy);
+}
+EXPORT_SYMBOL(smblib_munch_set_usb_host_configured);
 
 static int __debug_mask = PR_MISC | PR_WLS | PR_OEM | PR_PARALLEL;
 
@@ -1909,9 +1927,10 @@ static int smb5_usb_port_get_prop(struct power_supply *psy,
 		if (!val->intval)
 			break;
 
-		if (((chg->typec_mode == POWER_SUPPLY_TYPEC_SOURCE_DEFAULT) ||
+		if (chg->usb_host_configured ||
+		   (((chg->typec_mode == POWER_SUPPLY_TYPEC_SOURCE_DEFAULT) ||
 		   (chg->connector_type == POWER_SUPPLY_CONNECTOR_MICRO_USB))
-			&& (chg->real_charger_type == POWER_SUPPLY_TYPE_USB))
+			&& (chg->real_charger_type == POWER_SUPPLY_TYPE_USB)))
 			val->intval = 1;
 		else
 			val->intval = 0;
@@ -5161,6 +5180,7 @@ static int smb5_probe(struct platform_device *pdev)
 		pr_err("Couldn't initialize usb pc_port psy rc=%d\n", rc);
 		goto cleanup;
 	}
+	__smbchg_usb = chg;
 
 	rc = smb5_init_batt_psy(chip);
 	if (rc < 0) {

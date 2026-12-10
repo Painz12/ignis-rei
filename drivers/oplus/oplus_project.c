@@ -533,7 +533,7 @@ static int __init oplus_project_init(void)
 {
     struct proc_dir_entry *p_entry;
 
-    if (early_rom_type != 3)
+    if (!early_oplus_port)
         return 0;
 
     oplus_info = proc_mkdir("oplusVersion", NULL);
